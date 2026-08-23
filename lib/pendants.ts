@@ -27,6 +27,7 @@ export async function alreadyShot(windowId: string): Promise<boolean> {
     .from('pendants')
     .select('id')
     .eq('window_id', windowId)
+    .eq('user_id', await uid())
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data != null;
@@ -134,11 +135,13 @@ export type Wall = {
 };
 
 export async function fetchWall(): Promise<Wall> {
+  const userId = await uid();
   const { data, error } = await supabase
     .from('pendants')
     .select(
       'id, status, photo_path, artwork_title, artwork_artist, artwork_url, score, tier, seq, created_at',
     )
+    .eq('user_id', userId)
     .order('seq', { ascending: true });
   if (error) throw new Error(error.message);
 
