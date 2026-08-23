@@ -152,3 +152,39 @@ export async function fetchWall(): Promise<Wall> {
   }
   return { pendants, photoUrls };
 }
+
+export type PendantFull = PendantRow & {
+  artwork_date: string | null;
+  composition: number | null;
+  palette: number | null;
+  gesture: number | null;
+  why_line: string | null;
+  window_opens_at: string | null;
+  photoUrl?: string;
+};
+
+/** One accession record, with the window it was shot in and a signed photo URL. */
+export async function fetchPendant(id: string): Promise<PendantFull> {
+  const { data, error } = await supabase
+    .from('pendants')
+    .select(
+      'id, status, photo_path, artwork_title, artwork_artist, artwork_date, artwork_url, score, tier, composition, palette, gesture, why_line, seq, created_at, windows(opens_at)',
+    )
+    .eq('id', id)
+    .single();
+  if (error) throw new Error(error.message);
+
+  const row = data as any;
+  const out: PendantFull = {
+    ...row,
+    window_opens_at: row.windows?.opens_at ?? null,
+  };
+
+  if (row.photo_path) {
+    const { data: signed } = await supabase.storage
+      .from('exposures')
+      .createSignedUrl(row.photo_path, 3600);
+    out.photoUrl = signed?.signedUrl;
+  }
+  return out;
+}

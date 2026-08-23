@@ -33,15 +33,20 @@ import { IBMPlexMono_400Regular, IBMPlexMono_500Medium } from '@expo-google-font
 import { darkroom, pigment, space, type as T } from './theme';
 import { artworkImageUri, corpusCount, Reveal } from './lib/match';
 import { currentSession, getProfile, onAuthChange, Profile } from './lib/auth';
-import { alreadyShot, burn, currentWindow, hang, uploadExposure, WindowRow } from './lib/pendants';
+import { alreadyShot, burn, currentWindow, fetchWall, hang, uploadExposure, WindowRow } from './lib/pendants';
 import Claim from './screens/Claim';
 import Viewfinder from './screens/Viewfinder';
 import Analysing from './screens/Analysing';
 import RevealScreen from './screens/RevealScreen';
 import Verdict, { VerdictPhase } from './screens/Verdict';
 import Wall from './screens/Wall';
+import PendantDetail from './screens/PendantDetail';
+import Onboarding from './screens/Onboarding';
+import Confirm from './screens/Confirm';
+import Settings from './screens/Settings';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Screen = 'home' | 'viewfinder' | 'analysing' | 'reveal' | 'verdict' | 'wall';
+type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'verdict' | 'wall' | 'detail' | 'settings';
 
 function useWindow(authed: boolean) {
   const [win, setWin] = useState<WindowRow | null>(null);
@@ -106,6 +111,9 @@ export default function App() {
   const [count, setCount] = useState<number | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [spent, setSpent] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [counts, setCounts] = useState({ hung: 0, burned: 0 });
   const [verdict, setVerdict] = useState<{
     phase: VerdictPhase;
     choice: 'hung' | 'burned';
@@ -117,6 +125,7 @@ export default function App() {
   const win = useWindow(authed);
 
   useEffect(() => {
+    AsyncStorage.getItem('pendant.onboarded').then((v) => setOnboarded(v === '1'));
     currentSession().then(setSession);
     return onAuthChange(setSession);
   }, []);
@@ -125,6 +134,14 @@ export default function App() {
     if (!authed) return;
     corpusCount().then(setCount);
     getProfile().then(setProfile);
+    fetchWall()
+      .then((w) =>
+        setCounts({
+          hung: w.pendants.filter((x) => x.status === 'hung').length,
+          burned: w.pendants.filter((x) => x.status === 'burned').length,
+        }),
+      )
+      .catch(() => {});
   }, [authed]);
 
   useEffect(() => {
@@ -182,7 +199,25 @@ export default function App() {
     [win.id, reveal, photoUri],
   );
 
-  if (!fontsLoaded || session === undefined) {
+  const burnNow = useCallback(async () => {
+    if (!win.id) return;
+    setVerdict({ phase: 'saving', choice: 'burned' });
+    setScreen('verdict');
+    try {
+      await burn(win.id);
+      setVerdict({ phase: 'burned', choice: 'burned' });
+      setSpent(true);
+      getProfile().then(setProfile);
+    } catch (e: any) {
+      setVerdict({
+        phase: 'error',
+        choice: 'burned',
+        error: (e?.message ?? 'THE WRITE FAILED').toUpperCase(),
+      });
+    }
+  }, [win.id]);
+
+  if (!fontsLoaded || session === undefined || onboarded === null) {
     return (
       <View style={[styles.root, styles.center]}>
         <ActivityIndicator color={darkroom.inkMuted} />
@@ -190,7 +225,30 @@ export default function App() {
     );
   }
 
+  if (!onboarded) {
+    return (
+      <Onboarding
+        onDone={() => {
+          AsyncStorage.setItem('pendant.onboarded', '1');
+          setOnboarded(true);
+        }}
+      />
+    );
+  }
+
   if (!authed) return <Claim onEntered={home} />;
+
+  if (screen === 'settings') {
+    return (
+      <Settings
+        profile={profile}
+        corpusCount={count}
+        hung={counts.hung}
+        burned={counts.burned}
+        onBack={home}
+      />
+    );
+  }
 
   if (screen === 'viewfinder') {
     return (
@@ -198,8 +256,18 @@ export default function App() {
         onCancel={home}
         onCaptured={(uri) => {
           setPhotoUri(uri);
-          setScreen('analysing');
+          setScreen('confirm');
         }}
+      />
+    );
+  }
+
+  if (screen === 'confirm' && photoUri) {
+    return (
+      <Confirm
+        photoUri={photoUri}
+        onFindPair={() => setScreen('analysing')}
+        onBurn={burnNow}
       />
     );
   }
@@ -233,12 +301,32 @@ export default function App() {
         error={verdict.error}
         onWall={() => setScreen('wall')}
         onHome={home}
-        onRetry={() => decide(verdict.choice)}
+        onRetry={() => (reveal ? decide(verdict.choice) : burnNow())}
       />
     );
   }
 
-  if (screen === 'wall') return <Wall onBack={home} />;
+  if (screen === 'detail' && openId) {
+    return (
+      <PendantDetail
+        id={openId}
+        displayName={profile?.display_name ?? profile?.handle ?? null}
+        onBack={() => setScreen('wall')}
+      />
+    );
+  }
+
+  if (screen === 'wall') {
+    return (
+      <Wall
+        onBack={home}
+        onOpen={(id) => {
+          setOpenId(id);
+          setScreen('detail');
+        }}
+      />
+    );
+  }
 
   return (
     <Home
@@ -248,6 +336,7 @@ export default function App() {
       handle={profile?.handle ?? null}
       onShoot={() => setScreen('viewfinder')}
       onWall={() => setScreen('wall')}
+      onSettings={() => setScreen('settings')}
     />
   );
 }
@@ -259,6 +348,7 @@ function Home({
   handle,
   onShoot,
   onWall,
+  onSettings,
 }: {
   window: { state: 'open' | 'pending' | 'offline'; label: string };
   count: number | null;
@@ -266,6 +356,7 @@ function Home({
   handle: string | null;
   onShoot: () => void;
   onWall: () => void;
+  onSettings: () => void;
 }) {
   const breath = useRef(new Animated.Value(0)).current;
   const live = win.state === 'open' && !spent;
@@ -352,6 +443,9 @@ function Home({
             ? 'CORPUS OFFLINE'
             : `CORPUS: ${count.toLocaleString()} PUBLIC-DOMAIN WORKS`}
         </Text>
+        <Pressable onPress={onSettings} hitSlop={10}>
+          <Text style={styles.microFaint}>SETTINGS</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );

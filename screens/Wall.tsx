@@ -24,7 +24,7 @@ import { fetchWall, PendantRow, Wall as WallData } from '../lib/pendants';
 
 const pad3 = (n: number) => String(n).padStart(3, '0');
 
-export default function Wall({ onBack }: { onBack: () => void }) {
+export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [wall, setWall] = useState<WallData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,11 +102,12 @@ export default function Wall({ onBack }: { onBack: () => void }) {
           renderItem={({ item }) =>
             item.status === 'hung' ? (
               <HungTile
+                onPress={() => onOpen(item.id)}
                 p={item}
                 photoUrl={item.photo_path ? wall.photoUrls[item.photo_path] : undefined}
               />
             ) : (
-              <BurnedTile p={item} />
+              <BurnedTile p={item} onPress={() => onOpen(item.id)} />
             )
           }
         />
@@ -121,10 +122,10 @@ export default function Wall({ onBack }: { onBack: () => void }) {
   );
 }
 
-function HungTile({ p, photoUrl }: { p: PendantRow; photoUrl?: string }) {
+function HungTile({ p, photoUrl, onPress }: { p: PendantRow; photoUrl?: string; onPress: () => void }) {
   const tier = p.tier ? tiers[tierOf(p.tier)] : null;
   return (
-    <View style={styles.tile}>
+    <Pressable style={styles.tile} onPress={onPress}>
       <View style={styles.diptych}>
         <Image source={photoUrl} style={styles.half} contentFit="cover" transition={150} />
         <View style={{ width: seam, backgroundColor: gallery.bg }} />
@@ -143,13 +144,13 @@ function HungTile({ p, photoUrl }: { p: PendantRow; photoUrl?: string }) {
       <Text style={styles.labelArtist} numberOfLines={1}>
         {p.artwork_artist || p.artwork_title || 'UNKNOWN'}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
-function BurnedTile({ p }: { p: PendantRow }) {
+function BurnedTile({ p, onPress }: { p: PendantRow; onPress: () => void }) {
   return (
-    <View style={styles.tile}>
+    <Pressable style={styles.tile} onPress={onPress}>
       <View style={[styles.diptych, styles.burned]}>
         <View style={styles.ember} />
       </View>
@@ -157,7 +158,7 @@ function BurnedTile({ p }: { p: PendantRow }) {
         <Text style={styles.labelNo}>No. {pad3(p.seq)}</Text>
       </View>
       <Text style={styles.labelArtist}>BURNED</Text>
-    </View>
+    </Pressable>
   );
 }
 
