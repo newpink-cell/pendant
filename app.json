@@ -1,23 +1,22 @@
 {
   "expo": {
-    "name": "pendant",
+    "name": "PENDANT",
     "slug": "pendant",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "app.pendant.mobile"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#0E0D0B",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.pendant"
+      "package": "app.pendant.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,6 +28,11 @@
       "eas": {
         "projectId": "cd2334d5-8c88-48bc-bd2b-9d7620d1879c"
       }
+    },
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0E0D0B"
     }
   }
 }
