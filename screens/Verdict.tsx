@@ -77,8 +77,16 @@ export default function Verdict({
               SEE OTHER PENDANTS OF THE DAY
             </Text>
           </Pressable>
-          <Pressable onPress={onWall}>
-            <Text style={[styles.link, { color: gallery.inkMuted }]}>SEE YOUR WALL</Text>
+          <Pressable
+            onPress={onWall}
+            style={({ pressed }) => [
+              styles.cta,
+              styles.ctaGhost,
+              { borderColor: gallery.line },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text style={[styles.ctaText, { color: gallery.ink }]}>SEE YOUR WALL</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -112,8 +120,16 @@ export default function Verdict({
               SEE OTHER PENDANTS OF THE DAY
             </Text>
           </Pressable>
-          <Pressable onPress={onHome}>
-            <Text style={[styles.link, { color: darkroom.inkMuted }]}>RETURN TO THE DARKROOM</Text>
+          <Pressable
+            onPress={onHome}
+            style={({ pressed }) => [
+              styles.cta,
+              styles.ctaGhost,
+              { borderColor: darkroom.line },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text style={[styles.ctaText, { color: darkroom.ink }]}>RETURN TO THE DARKROOM</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -199,6 +215,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: space.x4,
   },
+  ctaGhost: { backgroundColor: 'transparent', borderWidth: 1 },
   ctaText: { ...T.monoLg },
   link: { ...T.micro, textDecorationLine: 'underline' },
 });

@@ -48,7 +48,7 @@ export default function Settings({
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={onBack}>
+        <Pressable onPress={onBack} hitSlop={16} style={styles.backHit}>
           <Text style={styles.back}>← Back</Text>
         </Pressable>
 
@@ -121,7 +121,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: gallery.bg },
   scroll: { padding: space.x5, paddingBottom: space.x9, gap: space.x3 },
 
-  back: { ...T.micro, color: gallery.inkMuted, textDecorationLine: 'underline' },
+  backHit: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 24 },
+  back: { ...T.mono, fontSize: 14, lineHeight: 18, color: gallery.ink },
   h1: { ...T.display, color: gallery.ink, marginBottom: space.x2 },
 
   section: { ...T.micro, color: gallery.inkFaint, marginTop: space.x3 },

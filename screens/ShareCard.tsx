@@ -141,7 +141,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: gallery.bg },
   scroll: { padding: space.x5, paddingBottom: space.x9, gap: space.x4 },
 
-  back: { ...T.micro, color: gallery.inkMuted, textDecorationLine: 'underline' },
+  backHit: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 24 },
+  back: { ...T.mono, fontSize: 14, lineHeight: 18, color: gallery.ink },
   h1: { ...T.display, color: gallery.ink },
 
   plateWrap: { alignSelf: 'center' },

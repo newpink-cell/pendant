@@ -95,7 +95,7 @@ export default function PendantDetail({
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={onBack}>
+        <Pressable onPress={onBack} hitSlop={16} style={styles.backHit}>
           <Text style={styles.back}>← Your collection</Text>
         </Pressable>
 
@@ -223,7 +223,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.x4 },
   scroll: { padding: space.x5, paddingBottom: space.x9, gap: space.x4 },
 
-  back: { ...T.micro, color: gallery.inkMuted, textDecorationLine: 'underline' },
+  backHit: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 24 },
+  back: { ...T.mono, fontSize: 14, lineHeight: 18, color: gallery.ink },
   acc: { ...T.micro, color: gallery.inkFaint },
 
   diptych: {

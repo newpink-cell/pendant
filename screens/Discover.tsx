@@ -159,7 +159,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: gallery.line,
   },
-  back: { ...T.micro, color: gallery.inkMuted, textDecorationLine: 'underline' },
+  backHit: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 24 },
+  back: { ...T.mono, fontSize: 14, lineHeight: 18, color: gallery.ink },
   h1: { ...T.display, color: gallery.ink },
 
   searchRow: {

@@ -219,7 +219,8 @@ const styles = StyleSheet.create({
   list: { padding: space.x5, paddingBottom: space.x6, gap: space.x4 },
   header: { gap: space.x3, marginBottom: space.x2 },
 
-  back: { ...T.micro, color: gallery.inkMuted, textDecorationLine: 'underline' },
+  backHit: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 24 },
+  back: { ...T.mono, fontSize: 14, lineHeight: 18, color: gallery.ink },
   who: { ...T.label, color: gallery.ink },
   sub: { ...T.micro, color: gallery.inkFaint },
 

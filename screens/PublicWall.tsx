@@ -148,7 +148,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: gallery.line,
   },
-  back: { ...T.micro, color: gallery.inkMuted, textDecorationLine: 'underline' },
+  backHit: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 24 },
+  back: { ...T.mono, fontSize: 14, lineHeight: 18, color: gallery.ink },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
   title: { ...T.display, color: gallery.ink },
   dayChip: {
