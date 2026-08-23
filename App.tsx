@@ -1,20 +1,392 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+/**
+ * PENDANT — App.tsx (drop 3)
+ * Claim → Home → Viewfinder → Analysing → Reveal → Verdict → Wall.
+ * Still no navigation library: the daily loop is linear by design.
+ *
+ * What drop 3 replaced:
+ *   useWindow() stub → current_window() RPC, the real global drop
+ *   spent (session)  → alreadyShot(windowId), survives reinstall
+ *   onFinish no-op   → onDecide → upload + insert → Verdict → Wall
+ *   no auth          → handle + passphrase gate
+ */
+
+import 'react-native-url-polyfill/auto';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Pressable,
+  SafeAreaView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import type { Session } from '@supabase/supabase-js';
+
+import { useFonts, InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { IBMPlexMono_400Regular, IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono';
+
+import { darkroom, pigment, space, type as T } from './theme';
+import { artworkImageUri, corpusCount, Reveal } from './lib/match';
+import { currentSession, getProfile, onAuthChange, Profile } from './lib/auth';
+import { alreadyShot, burn, currentWindow, hang, uploadExposure, WindowRow } from './lib/pendants';
+import Claim from './screens/Claim';
+import Viewfinder from './screens/Viewfinder';
+import Analysing from './screens/Analysing';
+import RevealScreen from './screens/RevealScreen';
+import Verdict, { VerdictPhase } from './screens/Verdict';
+import Wall from './screens/Wall';
+
+type Screen = 'home' | 'viewfinder' | 'analysing' | 'reveal' | 'verdict' | 'wall';
+
+function useWindow(authed: boolean) {
+  const [win, setWin] = useState<WindowRow | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const fetching = useRef(false);
+
+  const refresh = useCallback(() => {
+    if (fetching.current) return;
+    fetching.current = true;
+    currentWindow()
+      .then(setWin)
+      .catch(() => setWin(null))
+      .finally(() => {
+        fetching.current = false;
+      });
+  }, []);
+
+  useEffect(() => {
+    if (authed) refresh();
+  }, [authed, refresh]);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (win && now >= Date.parse(win.closes_at)) refresh();
+  }, [now, win, refresh]);
+
+  if (!win) {
+    return { id: null as string | null, state: 'offline' as const, label: '——:——:——', refresh };
+  }
+
+  const opens = Date.parse(win.opens_at);
+  const closes = Date.parse(win.closes_at);
+  const open = now >= opens && now < closes;
+  const s = Math.max(0, Math.floor(((open ? closes : opens) - now) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    id: win.id,
+    state: open ? ('open' as const) : ('pending' as const),
+    label: `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`,
+    refresh,
+  };
+}
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    InstrumentSerif_400Regular,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    IBMPlexMono_400Regular,
+    IBMPlexMono_500Medium,
+  });
+
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [screen, setScreen] = useState<Screen>('home');
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [count, setCount] = useState<number | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [spent, setSpent] = useState(false);
+  const [verdict, setVerdict] = useState<{
+    phase: VerdictPhase;
+    choice: 'hung' | 'burned';
+    seq?: number;
+    error?: string;
+  } | null>(null);
+
+  const authed = session != null;
+  const win = useWindow(authed);
+
+  useEffect(() => {
+    currentSession().then(setSession);
+    return onAuthChange(setSession);
+  }, []);
+
+  useEffect(() => {
+    if (!authed) return;
+    corpusCount().then(setCount);
+    getProfile().then(setProfile);
+  }, [authed]);
+
+  useEffect(() => {
+    if (!authed || !win.id) return;
+    alreadyShot(win.id)
+      .then(setSpent)
+      .catch(() => {});
+  }, [authed, win.id]);
+
+  const home = useCallback(() => {
+    setScreen('home');
+    setPhotoUri(null);
+    setReveal(null);
+    setVerdict(null);
+  }, []);
+
+  const decide = useCallback(
+    async (choice: 'hung' | 'burned') => {
+      if (!win.id || !reveal || !photoUri) return;
+      setVerdict({ phase: 'saving', choice });
+      setScreen('verdict');
+      try {
+        if (choice === 'hung') {
+          const photoPath = await uploadExposure(win.id, photoUri);
+          const { seq } = await hang({
+            windowId: win.id,
+            photoPath,
+            artworkId: reveal.id,
+            artworkTitle: reveal.title,
+            artworkArtist: reveal.artist,
+            artworkDate: reveal.date_display ?? '',
+            artworkUrl: artworkImageUri(reveal),
+            score: reveal.score,
+            tier: reveal.tier,
+            composition: reveal.comp_score,
+            palette: reveal.palette_score,
+            gesture: reveal.gesture_score,
+            whyLine: reveal.why,
+          });
+          setVerdict({ phase: 'hung', choice, seq });
+        } else {
+          await burn(win.id);
+          setVerdict({ phase: 'burned', choice });
+        }
+        setSpent(true);
+        getProfile().then(setProfile);
+      } catch (e: any) {
+        setVerdict({
+          phase: 'error',
+          choice,
+          error: (e?.message ?? 'THE WRITE FAILED').toUpperCase(),
+        });
+      }
+    },
+    [win.id, reveal, photoUri],
+  );
+
+  if (!fontsLoaded || session === undefined) {
+    return (
+      <View style={[styles.root, styles.center]}>
+        <ActivityIndicator color={darkroom.inkMuted} />
+      </View>
+    );
+  }
+
+  if (!authed) return <Claim onEntered={home} />;
+
+  if (screen === 'viewfinder') {
+    return (
+      <Viewfinder
+        onCancel={home}
+        onCaptured={(uri) => {
+          setPhotoUri(uri);
+          setScreen('analysing');
+        }}
+      />
+    );
+  }
+
+  if (screen === 'analysing' && photoUri) {
+    return (
+      <Analysing
+        photoUri={photoUri}
+        corpusSize={count}
+        onDone={(r) => {
+          setReveal(r);
+          setScreen('reveal');
+        }}
+        onError={home}
+      />
+    );
+  }
+
+  if (screen === 'reveal' && photoUri && reveal) {
+    return <RevealScreen photoUri={photoUri} reveal={reveal} onDecide={decide} />;
+  }
+
+  if (screen === 'verdict' && verdict) {
+    return (
+      <Verdict
+        phase={verdict.phase}
+        choice={verdict.choice}
+        tierName={reveal?.tier}
+        seq={verdict.seq}
+        streak={profile?.streak}
+        error={verdict.error}
+        onWall={() => setScreen('wall')}
+        onHome={home}
+        onRetry={() => decide(verdict.choice)}
+      />
+    );
+  }
+
+  if (screen === 'wall') return <Wall onBack={home} />;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Home
+      window={win}
+      count={count}
+      spent={spent}
+      handle={profile?.handle ?? null}
+      onShoot={() => setScreen('viewfinder')}
+      onWall={() => setScreen('wall')}
+    />
+  );
+}
+
+function Home({
+  window: win,
+  count,
+  spent,
+  handle,
+  onShoot,
+  onWall,
+}: {
+  window: { state: 'open' | 'pending' | 'offline'; label: string };
+  count: number | null;
+  spent: boolean;
+  handle: string | null;
+  onShoot: () => void;
+  onWall: () => void;
+}) {
+  const breath = useRef(new Animated.Value(0)).current;
+  const live = win.state === 'open' && !spent;
+
+  useEffect(() => {
+    if (!live) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, {
+          toValue: 1,
+          duration: 1800,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breath, {
+          toValue: 0,
+          duration: 1800,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [breath, live]);
+
+  const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
+
+  const status = spent
+    ? 'TODAY IS SPENT'
+    : win.state === 'open'
+      ? 'THE WINDOW IS OPEN'
+      : win.state === 'pending'
+        ? 'THE NEXT WINDOW'
+        : 'NO WINDOW ANSWERS';
+
+  const under = spent
+    ? 'COME BACK FOR THE NEXT ONE'
+    : win.state === 'open'
+      ? 'CLOSES IN'
+      : 'OPENS IN';
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="light-content" />
+      <View style={styles.homeTop}>
+        <Text style={styles.wordmark}>PENDANT</Text>
+        <Text style={styles.microMuted}>ONE EXPOSURE A DAY</Text>
+      </View>
+
+      <View style={styles.homeMid}>
+        <Text style={[styles.micro, { color: live ? pigment.vermilion : darkroom.inkFaint }]}>
+          {status}
+        </Text>
+        <Text style={styles.countdown}>{spent ? '——:——:——' : win.label}</Text>
+        <Text style={styles.microFaint}>{win.state === 'offline' && !spent ? '' : under}</Text>
+      </View>
+
+      <View style={styles.homeShutter}>
+        <Animated.View style={{ transform: [{ scale: live ? scale : 1 }] }}>
+          <Pressable
+            onPress={onShoot}
+            disabled={!live}
+            style={({ pressed }) => [
+              styles.shutter,
+              !live && styles.shutterDead,
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <View style={styles.shutterCore} />
+          </Pressable>
+        </Animated.View>
+        <Text style={styles.microFaint}>
+          {spent ? 'NO RETAKES' : live ? 'TAP TO EXPOSE' : 'THE SHUTTER WAITS'}
+        </Text>
+      </View>
+
+      <View style={styles.homeFoot}>
+        <Pressable onPress={onWall} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+          <Text style={styles.wallLink}>{handle ? `@${handle} · ` : ''}THE WALL →</Text>
+        </Pressable>
+        <Text style={styles.microFaint}>
+          {count == null
+            ? 'CORPUS OFFLINE'
+            : `CORPUS: ${count.toLocaleString()} PUBLIC-DOMAIN WORKS`}
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
+  root: { flex: 1, backgroundColor: darkroom.bg },
+  center: { alignItems: 'center', justifyContent: 'center' },
+
+  homeTop: { alignItems: 'center', paddingTop: space.x9, gap: space.x2 },
+  homeMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.x3 },
+  homeShutter: { alignItems: 'center', gap: space.x5, paddingBottom: space.x8 },
+  homeFoot: { alignItems: 'center', paddingBottom: space.x6, gap: space.x2 },
+
+  wordmark: { ...T.wordmark, color: darkroom.ink },
+  countdown: { ...T.numeral, fontSize: 44, lineHeight: 48, color: darkroom.ink },
+  micro: { ...T.micro, color: darkroom.inkMuted },
+  microMuted: { ...T.micro, color: darkroom.inkMuted },
+  microFaint: { ...T.micro, color: darkroom.inkFaint },
+  wallLink: { ...T.micro, color: darkroom.inkMuted, textDecorationLine: 'underline' },
+
+  shutter: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: pigment.vermilion,
+    shadowColor: pigment.vermilion,
+    shadowOpacity: 0.55,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 12,
   },
+  shutterDead: { borderColor: darkroom.line, shadowOpacity: 0 },
+  shutterCore: { width: 64, height: 64, borderRadius: 32, backgroundColor: pigment.vermilion },
 });
