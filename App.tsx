@@ -43,10 +43,13 @@ import Wall from './screens/Wall';
 import PendantDetail from './screens/PendantDetail';
 import Onboarding from './screens/Onboarding';
 import Confirm from './screens/Confirm';
+import Caption from './screens/Caption';
+import Discover from './screens/Discover';
+import PublicWall from './screens/PublicWall';
 import Settings from './screens/Settings';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'verdict' | 'wall' | 'detail' | 'settings';
+type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall';
 
 function useWindow(authed: boolean) {
   const [win, setWin] = useState<WindowRow | null>(null);
@@ -113,6 +116,7 @@ export default function App() {
   const [spent, setSpent] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [openHandle, setOpenHandle] = useState<string | null>(null);
   const [counts, setCounts] = useState({ hung: 0, burned: 0 });
   const [verdict, setVerdict] = useState<{
     phase: VerdictPhase;
@@ -159,7 +163,7 @@ export default function App() {
   }, []);
 
   const decide = useCallback(
-    async (choice: 'hung' | 'burned') => {
+    async (choice: 'hung' | 'burned', caption = '', audience: 'private' | 'public' = 'private') => {
       if (!win.id || !reveal || !photoUri) return;
       setVerdict({ phase: 'saving', choice });
       setScreen('verdict');
@@ -180,6 +184,8 @@ export default function App() {
             palette: reveal.palette_score,
             gesture: reveal.gesture_score,
             whyLine: reveal.why,
+            caption,
+            audience,
           });
           setVerdict({ phase: 'hung', choice, seq });
         } else {
@@ -238,6 +244,22 @@ export default function App() {
 
   if (!authed) return <Claim onEntered={home} />;
 
+  if (screen === 'discover') {
+    return (
+      <Discover
+        onBack={home}
+        onOpenWall={(h) => {
+          setOpenHandle(h);
+          setScreen('publicwall');
+        }}
+      />
+    );
+  }
+
+  if (screen === 'publicwall' && openHandle) {
+    return <PublicWall handle={openHandle} onBack={() => setScreen('discover')} />;
+  }
+
   if (screen === 'settings') {
     return (
       <Settings
@@ -287,7 +309,25 @@ export default function App() {
   }
 
   if (screen === 'reveal' && photoUri && reveal) {
-    return <RevealScreen photoUri={photoUri} reveal={reveal} onDecide={decide} />;
+    return (
+      <RevealScreen
+        photoUri={photoUri}
+        reveal={reveal}
+        onDecide={(status) => (status === 'hung' ? setScreen('caption') : decide('burned'))}
+      />
+    );
+  }
+
+  if (screen === 'caption' && photoUri && reveal) {
+    return (
+      <Caption
+        photoUri={photoUri}
+        reveal={reveal}
+        handle={profile?.handle ?? null}
+        onBack={() => setScreen('reveal')}
+        onHang={(cap, aud) => decide('hung', cap, aud)}
+      />
+    );
   }
 
   if (screen === 'verdict' && verdict) {
@@ -337,6 +377,7 @@ export default function App() {
       onShoot={() => setScreen('viewfinder')}
       onWall={() => setScreen('wall')}
       onSettings={() => setScreen('settings')}
+      onDiscover={() => setScreen('discover')}
     />
   );
 }
@@ -349,6 +390,7 @@ function Home({
   onShoot,
   onWall,
   onSettings,
+  onDiscover,
 }: {
   window: { state: 'open' | 'pending' | 'offline'; label: string };
   count: number | null;
@@ -357,6 +399,7 @@ function Home({
   onShoot: () => void;
   onWall: () => void;
   onSettings: () => void;
+  onDiscover: () => void;
 }) {
   const breath = useRef(new Animated.Value(0)).current;
   const live = win.state === 'open' && !spent;
@@ -443,6 +486,9 @@ function Home({
             ? 'CORPUS OFFLINE'
             : `CORPUS: ${count.toLocaleString()} PUBLIC-DOMAIN WORKS`}
         </Text>
+        <Pressable onPress={onDiscover} hitSlop={10}>
+          <Text style={styles.wallLink}>OTHER WALLS →</Text>
+        </Pressable>
         <Pressable onPress={onSettings} hitSlop={10}>
           <Text style={styles.microFaint}>SETTINGS</Text>
         </Pressable>

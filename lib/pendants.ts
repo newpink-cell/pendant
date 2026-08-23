@@ -68,6 +68,8 @@ export type HangInput = {
   palette: number;
   gesture: number;
   whyLine: string;
+  caption?: string;
+  audience?: 'private' | 'public';
 };
 
 export async function hang(i: HangInput) {
@@ -90,6 +92,8 @@ export async function hang(i: HangInput) {
       palette: Math.round(i.palette),
       gesture: Math.round(i.gesture),
       why_line: i.whyLine,
+      caption: i.caption || null,
+      audience: i.audience ?? 'private',
     })
     .select('seq')
     .single();
@@ -187,4 +191,81 @@ export async function fetchPendant(id: string): Promise<PendantFull> {
     out.photoUrl = signed?.signedUrl;
   }
   return out;
+}
+
+export type PublicWall = {
+  handle: string;
+  displayName: string | null;
+  streak: number;
+  pendants: PendantRow[];
+  photoUrls: Record<string, string>;
+};
+
+/** Anyone's wall, by handle. Only public + hung pendants come back — RLS
+ *  enforces that server-side; this just asks. */
+export async function fetchPublicWall(handle: string): Promise<PublicWall | null> {
+  const h = handle.trim().toLowerCase().replace(/^@/, '');
+
+  const { data: prof } = await supabase
+    .from('profiles')
+    .select('id, handle, display_name, streak')
+    .ilike('handle', h)
+    .maybeSingle();
+  if (!prof) return null;
+
+  const { data, error } = await supabase
+    .from('pendants')
+    .select('id, status, photo_path, artwork_title, artwork_artist, artwork_url, score, tier, seq, created_at')
+    .eq('user_id', (prof as any).id)
+    .eq('audience', 'public')
+    .eq('status', 'hung')
+    .order('seq', { ascending: true });
+  if (error) throw new Error(error.message);
+
+  const pendants = (data ?? []) as PendantRow[];
+  const paths = pendants.map((x) => x.photo_path).filter(Boolean) as string[];
+  const photoUrls: Record<string, string> = {};
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from('exposures').createSignedUrls(paths, 3600);
+    for (const x of signed ?? []) if (x.signedUrl && x.path) photoUrls[x.path] = x.signedUrl;
+  }
+
+  return {
+    handle: (prof as any).handle,
+    displayName: (prof as any).display_name,
+    streak: (prof as any).streak,
+    pendants,
+    photoUrls,
+  };
+}
+
+/** Change your mind about a pendant you already hung. */
+export async function setAudience(id: string, audience: 'private' | 'public') {
+  const { error } = await supabase.from('pendants').update({ audience }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export type RecentRow = {
+  id: string; seq: number; caption: string | null; created_at: string;
+  photo_path: string | null; artwork_url: string | null;
+  artwork_title: string | null; artwork_artist: string | null;
+  score: number | null; tier: string | null;
+  handle: string; display_name: string | null;
+  photoUrl?: string;
+};
+
+/** Recent public hangs across every wall. Server caps the limit. */
+export async function recentPublic(lim = 24): Promise<RecentRow[]> {
+  const { data, error } = await supabase.rpc('recent_public', { lim });
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as RecentRow[];
+
+  const paths = rows.map((r) => r.photo_path).filter(Boolean) as string[];
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from('exposures').createSignedUrls(paths, 3600);
+    const map: Record<string, string> = {};
+    for (const x of signed ?? []) if (x.signedUrl && x.path) map[x.path] = x.signedUrl;
+    for (const r of rows) if (r.photo_path) r.photoUrl = map[r.photo_path];
+  }
+  return rows;
 }
