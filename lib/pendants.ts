@@ -4,7 +4,7 @@
  * gap, not the image. seq + streak are assigned by the DB trigger.
  */
 
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
 
