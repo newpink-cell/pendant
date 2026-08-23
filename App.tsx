@@ -54,6 +54,7 @@ import PostDetail from './screens/PostDetail';
 import ShareCard from './screens/ShareCard';
 import Settings from './screens/Settings';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Splash from './screens/Splash';
 
 type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share' | 'tabs' | 'post';
 
@@ -130,6 +131,7 @@ function Root() {
   const [spent, setSpent] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [splashDone, setSplashDone] = useState(false);
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const [openArtwork, setOpenArtwork] = useState<string | null>(null);
   const [sharePendant, setSharePendant] = useState<any>(null);
@@ -248,6 +250,11 @@ function Root() {
       });
     }
   }, [win.id]);
+
+  if (!splashDone) {
+    if (fontsLoaded) return <Splash onDone={() => setSplashDone(true)} />;
+    return <View style={[styles.root, styles.center]} />;
+  }
 
   if (!fontsLoaded || session === undefined || onboarded === null) {
     return (
