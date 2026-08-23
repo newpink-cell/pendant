@@ -42,10 +42,12 @@ export default function PendantDetail({
   id,
   displayName,
   onBack,
+  onOpenArtwork,
 }: {
   id: string;
   displayName: string | null;
   onBack: () => void;
+  onOpenArtwork: (artworkId: string) => void;
 }) {
   const [p, setP] = useState<PendantFull | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,12 +109,14 @@ export default function PendantDetail({
           <View style={styles.diptych}>
             <Image source={p.photoUrl} style={styles.half} contentFit="cover" transition={200} />
             <View style={styles.seam} />
-            <Image
-              source={p.artwork_url ?? undefined}
-              style={styles.half}
-              contentFit="cover"
-              transition={200}
-            />
+            <Pressable style={styles.half} onPress={() => p.artwork_id && onOpenArtwork(p.artwork_id)}>
+              <Image
+                source={p.artwork_url ?? undefined}
+                style={{ flex: 1 }}
+                contentFit="cover"
+                transition={200}
+              />
+            </Pressable>
           </View>
         )}
 

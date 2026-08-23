@@ -158,6 +158,7 @@ export async function fetchWall(): Promise<Wall> {
 }
 
 export type PendantFull = PendantRow & {
+  artwork_id: string | null;
   artwork_date: string | null;
   composition: number | null;
   palette: number | null;
@@ -172,7 +173,7 @@ export async function fetchPendant(id: string): Promise<PendantFull> {
   const { data, error } = await supabase
     .from('pendants')
     .select(
-      'id, status, photo_path, artwork_title, artwork_artist, artwork_date, artwork_url, score, tier, composition, palette, gesture, why_line, seq, created_at, windows(opens_at)',
+      'id, status, photo_path, artwork_id, artwork_title, artwork_artist, artwork_date, artwork_url, score, tier, composition, palette, gesture, why_line, seq, created_at, windows(opens_at)',
     )
     .eq('id', id)
     .single();
@@ -268,4 +269,35 @@ export async function recentPublic(lim = 24): Promise<RecentRow[]> {
     for (const r of rows) if (r.photo_path) r.photoUrl = map[r.photo_path];
   }
   return rows;
+}
+
+export type ArtworkRecord = {
+  id: string;
+  title: string | null;
+  artist: string | null;
+  date_display: string | null;
+  medium: string | null;
+  museum: string | null;
+  credit: string | null;
+  image_url: string | null;
+  source_url: string | null;
+  pairings: number;
+};
+
+/** One work from the corpus, plus how many public exposures have landed on it. */
+export async function fetchArtwork(id: string): Promise<ArtworkRecord> {
+  const { data, error } = await supabase
+    .from('corpus')
+    .select('id, title, artist, date_display, medium, museum, credit, image_url, source_url')
+    .eq('id', id)
+    .single();
+  if (error) throw new Error(error.message);
+
+  const { count } = await supabase
+    .from('pendants')
+    .select('id', { count: 'exact', head: true })
+    .eq('artwork_id', id)
+    .eq('status', 'hung');
+
+  return { ...(data as any), pairings: count ?? 0 };
 }

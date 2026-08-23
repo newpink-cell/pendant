@@ -46,10 +46,11 @@ import Confirm from './screens/Confirm';
 import Caption from './screens/Caption';
 import Discover from './screens/Discover';
 import PublicWall from './screens/PublicWall';
+import Artwork from './screens/Artwork';
 import Settings from './screens/Settings';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall';
+type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork';
 
 function useWindow(authed: boolean) {
   const [win, setWin] = useState<WindowRow | null>(null);
@@ -125,6 +126,7 @@ function Root() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   const [openHandle, setOpenHandle] = useState<string | null>(null);
+  const [openArtwork, setOpenArtwork] = useState<string | null>(null);
   const [counts, setCounts] = useState({ hung: 0, burned: 0 });
   const [verdict, setVerdict] = useState<{
     phase: VerdictPhase;
@@ -252,6 +254,10 @@ function Root() {
 
   if (!authed) return <Claim onEntered={home} />;
 
+  if (screen === 'artwork' && openArtwork) {
+    return <Artwork artworkId={openArtwork} onBack={() => setScreen('detail')} />;
+  }
+
   if (screen === 'discover') {
     return (
       <Discover
@@ -360,6 +366,10 @@ function Root() {
         id={openId}
         displayName={profile?.display_name ?? profile?.handle ?? null}
         onBack={() => setScreen('wall')}
+        onOpenArtwork={(aid) => {
+          setOpenArtwork(aid);
+          setScreen('artwork');
+        }}
       />
     );
   }
