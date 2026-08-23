@@ -13,7 +13,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { gallery, pigment, space, type as T } from '../theme';
 
-export type Tab = 'feed' | 'discover' | 'activity' | 'you';
+export type Tab = 'gallery' | 'you';
 
 export default function Nav({
   active,
@@ -22,7 +22,7 @@ export default function Nav({
   onTab,
   onShoot,
 }: {
-  active: Tab;
+  active: Tab | 'none';
   live: boolean;
   unread: boolean;
   onTab: (t: Tab) => void;
@@ -30,8 +30,7 @@ export default function Nav({
 }) {
   return (
     <View style={styles.bar}>
-      <Item label="Wall" tab="feed" active={active} onTab={onTab} />
-      <Item label="Discover" tab="discover" active={active} onTab={onTab} />
+      <Item label="Gallery" tab="gallery" active={active} onTab={onTab} />
 
       <View style={styles.shutterSlot}>
         <Pressable
@@ -47,7 +46,6 @@ export default function Nav({
         </Pressable>
       </View>
 
-      <Item label="Activity" tab="activity" active={active} onTab={onTab} dot={unread} />
       <Item label="You" tab="you" active={active} onTab={onTab} />
     </View>
   );
@@ -62,7 +60,7 @@ function Item({
 }: {
   label: string;
   tab: Tab;
-  active: Tab;
+  active: Tab | 'none';
   onTab: (t: Tab) => void;
   dot?: boolean;
 }) {
@@ -73,9 +71,7 @@ function Item({
     <Pressable style={styles.item} onPress={() => onTab(tab)} hitSlop={6}>
       <View style={[styles.tick, on && styles.tickOn]} />
       <View style={styles.glyphSlot}>
-        {tab === 'feed' && <FrameGlyph c={c} />}
-        {tab === 'discover' && <LensGlyph c={c} />}
-        {tab === 'activity' && <BellGlyph c={c} />}
+        {tab === 'gallery' && <FrameGlyph c={c} />}
         {tab === 'you' && <GridGlyph c={c} />}
         {dot && <View style={styles.dot} />}
       </View>

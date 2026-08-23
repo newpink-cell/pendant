@@ -15,6 +15,7 @@ import 'react-native-url-polyfill/auto';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Animated,
   Easing,
   Pressable,
@@ -44,19 +45,21 @@ import PendantDetail from './screens/PendantDetail';
 import Onboarding from './screens/Onboarding';
 import Confirm from './screens/Confirm';
 import Caption from './screens/Caption';
-import Discover from './screens/Discover';
 import PublicWall from './screens/PublicWall';
 import Artwork from './screens/Artwork';
 import Nav, { Tab } from './screens/Nav';
-import Feed from './screens/Feed';
+import Gallery from './screens/Gallery';
 import Activity from './screens/Activity';
 import PostDetail from './screens/PostDetail';
 import ShareCard from './screens/ShareCard';
 import Settings from './screens/Settings';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Splash from './screens/Splash';
+import Shell from './screens/Shell';
+import Enter from './screens/Enter';
+import { activity as fetchActivity } from './lib/social';
 
-type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share' | 'tabs' | 'post';
+type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share' | 'tabs' | 'post' | 'activity';
 
 function useWindow(authed: boolean) {
   const [win, setWin] = useState<WindowRow | null>(null);
@@ -135,8 +138,9 @@ function Root() {
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const [openArtwork, setOpenArtwork] = useState<string | null>(null);
   const [sharePendant, setSharePendant] = useState<any>(null);
-  const [tab, setTab] = useState<Tab>('feed');
+  const [tab, setTab] = useState<Tab>('gallery');
   const [openPost, setOpenPost] = useState<string | null>(null);
+  const [unread, setUnread] = useState(false);
   const [counts, setCounts] = useState({ hung: 0, burned: 0 });
   const [verdict, setVerdict] = useState<{
     phase: VerdictPhase;
@@ -156,6 +160,12 @@ function Root() {
 
   useEffect(() => {
     if (!authed) return;
+    Promise.all([fetchActivity(1), AsyncStorage.getItem('pendant.activity.seen')])
+      .then(([rows, seen]) => {
+        if (!rows.length) return setUnread(false);
+        setUnread(!seen || Date.parse(rows[0].created_at) > Number(seen));
+      })
+      .catch(() => {});
     corpusCount().then(setCount);
     getProfile().then(setProfile);
     fetchWall()
@@ -181,6 +191,34 @@ function Root() {
     setReveal(null);
     setVerdict(null);
   }, []);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen === 'home') return false;
+      if (
+        screen === 'post' ||
+        screen === 'publicwall' ||
+        screen === 'settings' ||
+        screen === 'activity' ||
+        screen === 'wall' ||
+        screen === 'viewfinder' ||
+        screen === 'confirm'
+      ) {
+        home();
+        return true;
+      }
+      if (screen === 'detail') {
+        setScreen('wall');
+        return true;
+      }
+      if (screen === 'artwork' || screen === 'share') {
+        setScreen('detail');
+        return true;
+      }
+      return true; // mid-ritual: no retreat
+    });
+    return () => sub.remove();
+  }, [screen, home]);
 
   const decide = useCallback(
     async (choice: 'hung' | 'burned', caption = '', audience: 'private' | 'public' = 'private') => {
@@ -277,11 +315,24 @@ function Root() {
 
   if (!authed) return <Claim onEntered={home} />;
 
+  if (screen === 'activity') {
+    return (
+      <Enter>
+        <Activity
+          onOpenPost={(id) => {
+            setOpenPost(id);
+            setScreen('post');
+          }}
+        />
+      </Enter>
+    );
+  }
+
   if (screen === 'post' && openPost) {
     return (
       <PostDetail
         id={openPost}
-        onBack={() => setScreen('tabs')}
+        onBack={home}
         onOpenWall={(h) => {
           setOpenHandle(h);
           setScreen('publicwall');
@@ -305,20 +356,8 @@ function Root() {
     return <Artwork artworkId={openArtwork} onBack={() => setScreen('detail')} />;
   }
 
-  if (screen === 'discover') {
-    return (
-      <Discover
-        onBack={home}
-        onOpenWall={(h) => {
-          setOpenHandle(h);
-          setScreen('publicwall');
-        }}
-      />
-    );
-  }
-
   if (screen === 'publicwall' && openHandle) {
-    return <PublicWall handle={openHandle} onBack={() => setScreen('discover')} />;
+    return <PublicWall handle={openHandle} onBack={home} />;
   }
 
   if (screen === 'settings') {
@@ -401,10 +440,7 @@ function Root() {
         streak={profile?.streak}
         error={verdict.error}
         onWall={() => setScreen('wall')}
-        onGallery={() => {
-          setTab('feed');
-          setScreen('tabs');
-        }}
+        onGallery={home}
         onHome={home}
         onRetry={() => (reveal ? decide(verdict.choice) : burnNow())}
       />
@@ -441,63 +477,56 @@ function Root() {
     );
   }
 
-  if (screen === 'tabs') {
-    const openPostFrom = (id: string) => {
-      setOpenPost(id);
-      setScreen('post');
-    };
-    const openWallFrom = (h: string) => {
-      setOpenHandle(h);
-      setScreen('publicwall');
-    };
-    return (
-      <SafeAreaView style={styles.tabRoot} edges={['top', 'bottom', 'left', 'right']}>
-        <StatusBar barStyle="dark-content" />
-        <View style={styles.tabBody}>
-          {tab === 'feed' && (
-            <Feed
-              onOpenPost={openPostFrom}
-              onOpenWall={openWallFrom}
-              locked={counts.hung + counts.burned === 0}
-              windowOpen={win.state === 'open'}
-              onShoot={() => setScreen('viewfinder')}
-            />
-          )}
-          {tab === 'discover' && (
-            <Discover onBack={() => setScreen('home')} onOpenWall={openWallFrom} />
-          )}
-          {tab === 'activity' && <Activity onOpenPost={openPostFrom} />}
-          {tab === 'you' && (
-            <Wall
-              onBack={() => setScreen('home')}
-              onOpen={(id) => {
-                setOpenId(id);
-                setScreen('detail');
-              }}
-            />
-          )}
-        </View>
-        <Nav
-          active={tab}
-          live={win.state === 'open' && !spent}
-          unread={false}
-          onTab={setTab}
-          onShoot={() => (spent ? setScreen('home') : setScreen('viewfinder'))}
-        />
-      </SafeAreaView>
-    );
-  }
+  const openPostFrom = (id: string) => {
+    setOpenPost(id);
+    setScreen('post');
+  };
+  const openWallFrom = (h: string) => {
+    setOpenHandle(h);
+    setScreen('publicwall');
+  };
 
   return (
-    <Home
-      window={win}
-      count={count}
-      spent={spent}
-      handle={profile?.handle ?? null}
-      onShoot={() => setScreen('viewfinder')}
-      onWall={() => setScreen('wall')}
-      onSettings={() => setScreen('settings')}
-      onDiscover={() => setScreen('tabs')}
+    <Shell
+      live={win.state === 'open' && !spent}
+      unread={unread}
+      onShoot={() => (win.state === 'open' && !spent ? setScreen('viewfinder') : undefined)}
+      renderHome={() => (
+        <Home
+          window={win}
+          count={count}
+          spent={spent}
+          handle={profile?.handle ?? null}
+          onShoot={() => setScreen('viewfinder')}
+          onWall={() => setScreen('wall')}
+          onSettings={() => setScreen('settings')}
+          onDiscover={() => {}}
+          onActivity={() => {
+            setUnread(false);
+            AsyncStorage.setItem('pendant.activity.seen', String(Date.now()));
+            setScreen('activity');
+          }}
+          unread={unread}
+        />
+      )}
+      renderGallery={() => (
+        <Gallery
+          locked={counts.hung + counts.burned === 0}
+          windowOpen={win.state === 'open'}
+          onShoot={() => setScreen('viewfinder')}
+          onOpenPost={openPostFrom}
+          onOpenWall={openWallFrom}
+        />
+      )}
+      renderYou={() => (
+        <Wall
+          onBack={() => {}}
+          onOpen={(id) => {
+            setOpenId(id);
+            setScreen('detail');
+          }}
+        />
+      )}
     />
   );
 }
@@ -511,6 +540,8 @@ function Home({
   onWall,
   onSettings,
   onDiscover,
+  onActivity,
+  unread,
 }: {
   window: { state: 'open' | 'pending' | 'offline'; label: string };
   count: number | null;
@@ -520,6 +551,8 @@ function Home({
   onWall: () => void;
   onSettings: () => void;
   onDiscover: () => void;
+  onActivity: () => void;
+  unread: boolean;
 }) {
   const breath = useRef(new Animated.Value(0)).current;
   const live = win.state === 'open' && !spent;
@@ -566,6 +599,11 @@ function Home({
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="light-content" />
       <View style={styles.homeTop}>
+        <Pressable onPress={onActivity} hitSlop={12} style={styles.bell}>
+          <View style={styles.bellDome} />
+          <View style={styles.bellBar} />
+          {unread && <View style={styles.bellDot} />}
+        </Pressable>
         <Text style={styles.wordmark}>PENDANT</Text>
         <Text style={styles.microMuted}>ONE EXPOSURE A DAY</Text>
       </View>
@@ -579,19 +617,16 @@ function Home({
       </View>
 
       <View style={styles.homeShutter}>
-        <Animated.View style={{ transform: [{ scale: live ? scale : 1 }] }}>
-          <Pressable
-            onPress={onShoot}
-            disabled={!live}
-            style={({ pressed }) => [
-              styles.shutter,
-              !live && styles.shutterDead,
-              pressed && { opacity: 0.85 },
-            ]}
-          >
-            <View style={styles.shutterCore} />
-          </Pressable>
-        </Animated.View>
+        {live && (
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <Pressable
+              onPress={onShoot}
+              style={({ pressed }) => [styles.shutter, pressed && { opacity: 0.85 }]}
+            >
+              <View style={styles.shutterCore} />
+            </Pressable>
+          </Animated.View>
+        )}
         <Text style={styles.microFaint}>
           {spent ? 'NO RETAKES' : live ? 'TAP TO EXPOSE' : 'THE SHUTTER WAITS'}
         </Text>
@@ -629,6 +664,16 @@ const styles = StyleSheet.create({
   homeFoot: { alignItems: 'center', paddingBottom: space.x6, gap: space.x2 },
 
   wordmark: { ...T.wordmark, color: darkroom.ink },
+  bell: { position: 'absolute', right: 24, top: 4, alignItems: 'center' },
+  bellDome: {
+    width: 14, height: 12, borderWidth: 1.5, borderBottomWidth: 0,
+    borderTopLeftRadius: 7, borderTopRightRadius: 7, borderColor: darkroom.inkMuted,
+  },
+  bellBar: { width: 19, height: 1.5, borderRadius: 1, backgroundColor: darkroom.inkMuted },
+  bellDot: {
+    position: 'absolute', top: -3, right: -4,
+    width: 7, height: 7, borderRadius: 4, backgroundColor: pigment.vermilion,
+  },
   countdown: { ...T.numeral, fontSize: 44, lineHeight: 48, color: darkroom.ink },
   micro: { ...T.micro, color: darkroom.inkMuted },
   microMuted: { ...T.micro, color: darkroom.inkMuted },

@@ -42,8 +42,8 @@ async function signPhotos<T extends { photo_path: string | null; photoUrl?: stri
   return rows;
 }
 
-export async function feed(lim = 24): Promise<FeedRow[]> {
-  const { data, error } = await supabase.rpc('feed', { lim });
+export async function feed(lim = 24, mode: 'all' | 'following' = 'all'): Promise<FeedRow[]> {
+  const { data, error } = await supabase.rpc('feed', { lim, mode });
   if (error) throw new Error(error.message);
   return signPhotos((data ?? []) as FeedRow[]);
 }
@@ -119,4 +119,30 @@ export async function activity(lim = 40): Promise<ActivityRow[]> {
   const { data, error } = await supabase.rpc('activity', { lim });
   if (error) throw new Error(error.message);
   return (data ?? []) as ActivityRow[];
+}
+
+export async function isFollowing(userId: string): Promise<boolean> {
+  const me = await uid();
+  const { data } = await supabase
+    .from('follows')
+    .select('followee')
+    .eq('follower', me)
+    .eq('followee', userId)
+    .maybeSingle();
+  return data != null;
+}
+
+export async function toggleFollow(userId: string, on: boolean) {
+  const me = await uid();
+  if (on) {
+    const { error } = await supabase.from('follows').insert({ follower: me, followee: userId });
+    if (error && error.code !== '23505') throw new Error(error.message);
+  } else {
+    const { error } = await supabase
+      .from('follows')
+      .delete()
+      .eq('follower', me)
+      .eq('followee', userId);
+    if (error) throw new Error(error.message);
+  }
 }

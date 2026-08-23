@@ -200,6 +200,7 @@ export async function fetchPendant(id: string): Promise<PendantFull> {
 }
 
 export type PublicWall = {
+  userId: string;
   handle: string;
   displayName: string | null;
   streak: number;
@@ -237,6 +238,7 @@ export async function fetchPublicWall(handle: string): Promise<PublicWall | null
   }
 
   return {
+    userId: (prof as any).id,
     handle: (prof as any).handle,
     displayName: (prof as any).display_name,
     streak: (prof as any).streak,

@@ -27,7 +27,7 @@ export default function Discover({
   onBack,
 }: {
   onOpenWall: (handle: string) => void;
-  onBack: () => void;
+  onBack?: () => void;
 }) {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<RecentRow[] | null>(null);
@@ -52,10 +52,11 @@ export default function Discover({
       <StatusBar barStyle="dark-content" />
 
       <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={8}>
-          <Text style={styles.back}>← Back</Text>
-        </Pressable>
-        <Text style={styles.h1}>Other walls</Text>
+        {onBack && (
+          <Pressable onPress={onBack} hitSlop={8}>
+            <Text style={styles.back}>← Back</Text>
+          </Pressable>
+        )}
 
         <View style={styles.searchRow}>
           <Text style={styles.at}>@</Text>

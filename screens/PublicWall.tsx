@@ -19,6 +19,7 @@ import { Image } from 'expo-image';
 
 import { gallery, pigment, radius, seam, space, tierOf, tiers, type as T } from '../theme';
 import { fetchPublicWall, PendantRow, PublicWall as Data } from '../lib/pendants';
+import { isFollowing, toggleFollow } from '../lib/social';
 
 const pad3 = (n: number) => String(n).padStart(3, '0');
 
@@ -30,16 +31,31 @@ export default function PublicWall({
   onBack: () => void;
 }) {
   const [w, setW] = useState<Data | null | 'none'>(null);
+  const [following, setFollowing] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(null);
     fetchPublicWall(handle)
-      .then((r) => setW(r ?? 'none'))
+      .then((r) => {
+        setW(r ?? 'none');
+        if (r) isFollowing(r.userId).then(setFollowing).catch(() => setFollowing(false));
+      })
       .catch((e) => setError(e?.message ?? 'THAT WALL IS UNREACHABLE'));
   }, [handle]);
 
   useEffect(load, [load]);
+
+  const follow = async () => {
+    if (w === null || w === 'none' || following === null) return;
+    const next = !following;
+    setFollowing(next);
+    try {
+      await toggleFollow(w.userId, next);
+    } catch {
+      setFollowing(!next);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.root}>
@@ -58,6 +74,20 @@ export default function PublicWall({
                   <Text style={styles.dayChipText}>DAY {String(w.streak).padStart(2, '0')}</Text>
                 </View>
               )}
+              <Pressable
+                onPress={follow}
+                disabled={following === null}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.followBtn,
+                  following && styles.followBtnOn,
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <Text style={[styles.followText, following && styles.followTextOn]}>
+                  {following === null ? '…' : following ? 'FOLLOWING' : 'FOLLOW'}
+                </Text>
+              </Pressable>
             </View>
             <Text style={styles.micro}>
               @{w.handle} · {w.pendants.length} HANGING PUBLICLY
@@ -160,6 +190,17 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   dayChipText: { ...T.micro, color: gallery.ink },
+  followBtn: {
+    marginLeft: 'auto',
+    borderWidth: 1,
+    borderColor: gallery.ink,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.x3,
+    paddingVertical: 5,
+  },
+  followBtnOn: { backgroundColor: gallery.ink },
+  followText: { ...T.micro, color: gallery.ink },
+  followTextOn: { color: gallery.bg },
 
   grid: { padding: space.x5, gap: space.x5 },
   tile: { flex: 1, gap: space.x2 },

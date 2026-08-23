@@ -35,12 +35,14 @@ export default function Feed({
   locked,
   windowOpen,
   onShoot,
+  mode = 'all',
 }: {
   onOpenPost: (id: string) => void;
   onOpenWall: (handle: string) => void;
   locked: boolean;
   windowOpen: boolean;
   onShoot: () => void;
+  mode?: 'all' | 'following';
 }) {
   const [rows, setRows] = useState<FeedRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,11 +50,11 @@ export default function Feed({
 
   const load = useCallback(() => {
     setError(null);
-    feed()
+    feed(24, mode)
       .then(setRows)
       .catch((e) => setError(e?.message ?? 'THE WALL IS UNREACHABLE'))
       .finally(() => setRefreshing(false));
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     if (!locked) load();
@@ -117,8 +119,14 @@ export default function Feed({
   if (rows!.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.micro}>NOTHING HANGS PUBLICLY YET</Text>
-        <Text style={styles.microFaint}>HANG ONE AS “ANYONE” AND IT APPEARS HERE</Text>
+        <Text style={styles.micro}>
+          {mode === 'following' ? 'YOU FOLLOW NO WALLS YET' : 'NOTHING HANGS PUBLICLY YET'}
+        </Text>
+        <Text style={styles.microFaint}>
+          {mode === 'following'
+            ? 'FIND ONE IN DISCOVER AND FOLLOW IT'
+            : 'HANG ONE AS “ANYONE” AND IT APPEARS HERE'}
+        </Text>
       </View>
     );
   }
