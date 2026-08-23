@@ -47,11 +47,15 @@ import Caption from './screens/Caption';
 import Discover from './screens/Discover';
 import PublicWall from './screens/PublicWall';
 import Artwork from './screens/Artwork';
+import Nav, { Tab } from './screens/Nav';
+import Feed from './screens/Feed';
+import Activity from './screens/Activity';
+import PostDetail from './screens/PostDetail';
 import ShareCard from './screens/ShareCard';
 import Settings from './screens/Settings';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share';
+type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share' | 'tabs' | 'post';
 
 function useWindow(authed: boolean) {
   const [win, setWin] = useState<WindowRow | null>(null);
@@ -129,6 +133,8 @@ function Root() {
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const [openArtwork, setOpenArtwork] = useState<string | null>(null);
   const [sharePendant, setSharePendant] = useState<any>(null);
+  const [tab, setTab] = useState<Tab>('feed');
+  const [openPost, setOpenPost] = useState<string | null>(null);
   const [counts, setCounts] = useState({ hung: 0, burned: 0 });
   const [verdict, setVerdict] = useState<{
     phase: VerdictPhase;
@@ -255,6 +261,19 @@ function Root() {
   }
 
   if (!authed) return <Claim onEntered={home} />;
+
+  if (screen === 'post' && openPost) {
+    return (
+      <PostDetail
+        id={openPost}
+        onBack={() => setScreen('tabs')}
+        onOpenWall={(h) => {
+          setOpenHandle(h);
+          setScreen('publicwall');
+        }}
+      />
+    );
+  }
 
   if (screen === 'share' && sharePendant) {
     return (
@@ -403,6 +422,45 @@ function Root() {
     );
   }
 
+  if (screen === 'tabs') {
+    const openPostFrom = (id: string) => {
+      setOpenPost(id);
+      setScreen('post');
+    };
+    const openWallFrom = (h: string) => {
+      setOpenHandle(h);
+      setScreen('publicwall');
+    };
+    return (
+      <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
+        <StatusBar barStyle="dark-content" />
+        <View style={styles.tabBody}>
+          {tab === 'feed' && <Feed onOpenPost={openPostFrom} onOpenWall={openWallFrom} />}
+          {tab === 'discover' && (
+            <Discover onBack={() => setScreen('home')} onOpenWall={openWallFrom} />
+          )}
+          {tab === 'activity' && <Activity onOpenPost={openPostFrom} />}
+          {tab === 'you' && (
+            <Wall
+              onBack={() => setScreen('home')}
+              onOpen={(id) => {
+                setOpenId(id);
+                setScreen('detail');
+              }}
+            />
+          )}
+        </View>
+        <Nav
+          active={tab}
+          live={win.state === 'open' && !spent}
+          unread={false}
+          onTab={setTab}
+          onShoot={() => (spent ? setScreen('home') : setScreen('viewfinder'))}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <Home
       window={win}
@@ -412,7 +470,7 @@ function Root() {
       onShoot={() => setScreen('viewfinder')}
       onWall={() => setScreen('wall')}
       onSettings={() => setScreen('settings')}
-      onDiscover={() => setScreen('discover')}
+      onDiscover={() => setScreen('tabs')}
     />
   );
 }
@@ -534,6 +592,7 @@ function Home({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkroom.bg },
+  tabBody: { flex: 1, backgroundColor: '#FAF7F2' },
   center: { alignItems: 'center', justifyContent: 'center' },
 
   homeTop: { alignItems: 'center', paddingTop: space.x9, gap: space.x2 },

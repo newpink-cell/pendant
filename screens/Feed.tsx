@@ -1,0 +1,234 @@
+/**
+ * PENDANT — screens/Feed.tsx
+ * S4.01. Public hangs, newest first. Not an infinite scroll and not
+ * algorithmic — everyone shot the same window, so this is closer to a day's
+ * contact sheet than a feed.
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Image } from 'expo-image';
+
+import { gallery, pigment, radius, seam, space, tierOf, tiers, type as T } from '../theme';
+import { feed, FeedRow, toggleStroke } from '../lib/social';
+
+const ago = (iso: string) => {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (m < 1) return 'JUST NOW';
+  if (m < 60) return `${m} MIN AGO`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} HR${h === 1 ? '' : 'S'} AGO`;
+  return `${Math.round(h / 24)} D AGO`;
+};
+
+export default function Feed({
+  onOpenPost,
+  onOpenWall,
+}: {
+  onOpenPost: (id: string) => void;
+  onOpenWall: (handle: string) => void;
+}) {
+  const [rows, setRows] = useState<FeedRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(() => {
+    setError(null);
+    feed()
+      .then(setRows)
+      .catch((e) => setError(e?.message ?? 'THE WALL IS UNREACHABLE'))
+      .finally(() => setRefreshing(false));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const stroke = async (r: FeedRow) => {
+    setRows((cur) =>
+      (cur ?? []).map((x) =>
+        x.id === r.id
+          ? { ...x, reacted: !x.reacted, strokes: x.strokes + (x.reacted ? -1 : 1) }
+          : x,
+      ),
+    );
+    try {
+      await toggleStroke(r.id, !r.reacted);
+    } catch {
+      load();
+    }
+  };
+
+  if (rows == null && error == null) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={gallery.inkMuted} />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={[styles.micro, { color: pigment.vermilion }]}>{error}</Text>
+        <Pressable onPress={load}>
+          <Text style={[styles.micro, styles.underline]}>TRY AGAIN</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (rows!.length === 0) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.micro}>NOTHING HANGS PUBLICLY YET</Text>
+        <Text style={styles.microFaint}>HANG ONE AS “ANYONE” AND IT APPEARS HERE</Text>
+      </View>
+    );
+  }
+
+  return (
+    <FlatList
+      data={rows!}
+      keyExtractor={(r) => r.id}
+      contentContainerStyle={styles.list}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            load();
+          }}
+          tintColor={gallery.inkMuted}
+        />
+      }
+      renderItem={({ item }) => (
+        <Post
+          r={item}
+          onOpen={() => onOpenPost(item.id)}
+          onWall={() => onOpenWall(item.handle)}
+          onStroke={() => stroke(item)}
+        />
+      )}
+    />
+  );
+}
+
+function Post({
+  r,
+  onOpen,
+  onWall,
+  onStroke,
+}: {
+  r: FeedRow;
+  onOpen: () => void;
+  onWall: () => void;
+  onStroke: () => void;
+}) {
+  const tier = r.tier ? tiers[tierOf(r.tier)] : null;
+  return (
+    <View style={styles.post}>
+      <Pressable style={styles.head} onPress={onWall}>
+        <View style={styles.headLeft}>
+          <Text style={styles.who}>{r.display_name || `@${r.handle}`}</Text>
+          <Text style={styles.sub}>
+            No. {String(r.seq).padStart(3, '0')} · {ago(r.created_at)}
+          </Text>
+        </View>
+        {tier && (
+          <Text style={[styles.verdict, { color: tier.color }]}>
+            {r.score} · {tier.label}
+          </Text>
+        )}
+      </Pressable>
+
+      <Pressable onPress={onOpen}>
+        <View style={styles.diptych}>
+          <Image source={r.photoUrl} style={styles.half} contentFit="cover" transition={150} />
+          <View style={{ width: seam, backgroundColor: gallery.bg }} />
+          <Image
+            source={r.artwork_url ?? undefined}
+            style={styles.half}
+            contentFit="cover"
+            transition={150}
+          />
+        </View>
+      </Pressable>
+
+      <View style={styles.label}>
+        <Text style={styles.labelTitle} numberOfLines={1}>
+          After {r.artwork_artist || 'unknown hand'}
+        </Text>
+        <Text style={styles.labelLine} numberOfLines={1}>
+          {r.artwork_title}
+        </Text>
+      </View>
+
+      {!!r.caption && <Text style={styles.caption}>“{r.caption}”</Text>}
+
+      <View style={styles.actions}>
+        <Pressable onPress={onStroke} hitSlop={8} style={styles.action}>
+          <View style={[styles.strokeMark, r.reacted && styles.strokeMarkOn]} />
+          <Text style={[styles.actionText, r.reacted && styles.actionTextOn]}>
+            {r.strokes} {r.strokes === 1 ? 'BRUSHSTROKE' : 'BRUSHSTROKES'}
+          </Text>
+        </Pressable>
+        <Pressable onPress={onOpen} hitSlop={8}>
+          <Text style={styles.actionText}>
+            {r.notes} {r.notes === 1 ? 'NOTE' : 'NOTES'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.x3 },
+  list: { padding: space.x5, gap: space.x8 },
+
+  post: { gap: space.x3 },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  headLeft: { gap: 2 },
+  who: { ...T.label, color: gallery.ink },
+  sub: { ...T.micro, color: gallery.inkFaint },
+  verdict: { ...T.micro },
+
+  diptych: {
+    flexDirection: 'row',
+    aspectRatio: 1.6,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    backgroundColor: gallery.raised,
+  },
+  half: { flex: 1, backgroundColor: gallery.raised },
+
+  label: { gap: 1 },
+  labelTitle: { ...T.bodySm, color: gallery.ink },
+  labelLine: { ...T.micro, color: gallery.inkFaint },
+
+  caption: { ...T.bodySm, color: gallery.inkMuted },
+
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.x5 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: space.x2 },
+  strokeMark: {
+    width: 14,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: gallery.inkFaint,
+    transform: [{ rotate: '-20deg' }],
+  },
+  strokeMarkOn: { backgroundColor: pigment.vermilion },
+  actionText: { ...T.micro, color: gallery.inkFaint },
+  actionTextOn: { color: pigment.vermilion },
+
+  micro: { ...T.micro, color: gallery.inkMuted },
+  microFaint: { ...T.micro, color: gallery.inkFaint },
+  underline: { textDecorationLine: 'underline', color: gallery.ink },
+});
