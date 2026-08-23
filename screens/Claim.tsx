@@ -4,13 +4,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
-  StatusBar,
+    StatusBar,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { darkroom, pigment, radius, space, type as T } from '../theme';
 import { claimWall, returnToWall } from '../lib/auth';

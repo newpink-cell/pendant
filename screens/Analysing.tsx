@@ -5,7 +5,8 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Easing, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import { darkroom, pigment, space, type as T } from '../theme';

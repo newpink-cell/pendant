@@ -10,13 +10,13 @@ import React from 'react';
 import {
   Alert,
   Pressable,
-  SafeAreaView,
-  ScrollView,
+    ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { gallery, pigment, radius, space, type as T } from '../theme';
 import { Profile, signOut } from '../lib/auth';

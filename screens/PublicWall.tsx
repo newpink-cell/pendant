@@ -9,12 +9,12 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
-  SafeAreaView,
-  StatusBar,
+    StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import { gallery, pigment, radius, seam, space, tierOf, tiers, type as T } from '../theme';

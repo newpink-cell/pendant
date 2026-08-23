@@ -8,12 +8,12 @@ import React from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
-  StatusBar,
+    StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { darkroom, gallery, pigment, radius, space, tierOf, tiers, type as T } from '../theme';
 

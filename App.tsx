@@ -18,12 +18,12 @@ import {
   Animated,
   Easing,
   Pressable,
-  SafeAreaView,
-  StatusBar,
+    StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { Session } from '@supabase/supabase-js';
 
 import { useFonts, InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif';
@@ -98,6 +98,14 @@ function useWindow(authed: boolean) {
 }
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Root />
+    </SafeAreaProvider>
+  );
+}
+
+function Root() {
   const [fontsLoaded] = useFonts({
     InstrumentSerif_400Regular,
     Inter_400Regular,

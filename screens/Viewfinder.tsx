@@ -9,12 +9,12 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  SafeAreaView,
-  StatusBar,
+    StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 
 import { darkroom, pigment, space, type as T } from '../theme';

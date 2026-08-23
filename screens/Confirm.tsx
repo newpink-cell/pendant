@@ -11,12 +11,12 @@
 import React, { useState } from 'react';
 import {
   Pressable,
-  SafeAreaView,
-  StatusBar,
+    StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import { darkroom, gallery, pigment, radius, space, type as T } from '../theme';
