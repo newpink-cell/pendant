@@ -29,6 +29,7 @@ export default function Verdict({
   streak,
   error,
   onWall,
+  onGallery,
   onHome,
   onRetry,
 }: {
@@ -39,6 +40,7 @@ export default function Verdict({
   streak?: number | null;
   error?: string | null;
   onWall: () => void;
+  onGallery: () => void;
   onHome: () => void;
   onRetry: () => void;
 }) {
@@ -64,17 +66,19 @@ export default function Verdict({
         </View>
         <View style={styles.foot}>
           <Pressable
-            onPress={onWall}
+            onPress={onGallery}
             style={({ pressed }) => [
               styles.cta,
-              { backgroundColor: gallery.ink },
+              { backgroundColor: pigment.vermilion },
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Text style={[styles.ctaText, { color: gallery.bg }]}>SEE THE WALL</Text>
+            <Text style={[styles.ctaText, { color: gallery.bg }]}>
+              SEE OTHER PENDANTS OF THE DAY
+            </Text>
           </Pressable>
-          <Pressable onPress={onHome}>
-            <Text style={[styles.link, { color: gallery.inkMuted }]}>BACK TO THE DARKROOM</Text>
+          <Pressable onPress={onWall}>
+            <Text style={[styles.link, { color: gallery.inkMuted }]}>SEE YOUR WALL</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -96,6 +100,18 @@ export default function Verdict({
           )}
         </View>
         <View style={styles.foot}>
+          <Pressable
+            onPress={onGallery}
+            style={({ pressed }) => [
+              styles.cta,
+              { backgroundColor: pigment.vermilion },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text style={[styles.ctaText, { color: darkroom.ink }]}>
+              SEE OTHER PENDANTS OF THE DAY
+            </Text>
+          </Pressable>
           <Pressable onPress={onHome}>
             <Text style={[styles.link, { color: darkroom.inkMuted }]}>RETURN TO THE DARKROOM</Text>
           </Pressable>

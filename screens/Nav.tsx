@@ -1,10 +1,11 @@
 /**
  * PENDANT — screens/Nav.tsx
- * S4's tab bar. Wall · Discover · shutter · Activity · You.
+ * S4's tab bar with the drawn icons: a framed picture, a lens, a bell, a grid.
+ * All plain Views — the shapes are simple enough that an SVG dependency would
+ * cost more than it saves.
  *
- * The shutter sits in the middle and is the only coloured thing on the bar —
- * it goes dead once the window is spent or closed, which is the honest state
- * rather than a button that lies about being available.
+ * The shutter is the only coloured thing on the bar, and it goes dead when the
+ * window is spent or closed rather than lying about being available.
  */
 
 import React from 'react';
@@ -66,16 +67,98 @@ function Item({
   dot?: boolean;
 }) {
   const on = active === tab;
+  const c = on ? gallery.ink : gallery.inkFaint;
+
   return (
     <Pressable style={styles.item} onPress={() => onTab(tab)} hitSlop={6}>
       <View style={[styles.tick, on && styles.tickOn]} />
-      <View style={styles.labelRow}>
-        <Text style={[styles.label, on && styles.labelOn]}>{label.toUpperCase()}</Text>
+      <View style={styles.glyphSlot}>
+        {tab === 'feed' && <FrameGlyph c={c} />}
+        {tab === 'discover' && <LensGlyph c={c} />}
+        {tab === 'activity' && <BellGlyph c={c} />}
+        {tab === 'you' && <GridGlyph c={c} />}
         {dot && <View style={styles.dot} />}
       </View>
+      <Text style={[styles.label, on && styles.labelOn]}>{label.toUpperCase()}</Text>
     </Pressable>
   );
 }
+
+/* ---------------------------------------------------------------- glyphs */
+
+function FrameGlyph({ c }: { c: string }) {
+  return (
+    <View style={[g.frame, { borderColor: c }]}>
+      <View style={[g.frameInner, { backgroundColor: c }]} />
+    </View>
+  );
+}
+
+function LensGlyph({ c }: { c: string }) {
+  return (
+    <View style={[g.lens, { borderColor: c }]}>
+      <View style={[g.lensPupil, { backgroundColor: c }]} />
+    </View>
+  );
+}
+
+function BellGlyph({ c }: { c: string }) {
+  return (
+    <View style={g.bellWrap}>
+      <View style={[g.bellDome, { borderColor: c }]} />
+      <View style={[g.bellBar, { backgroundColor: c }]} />
+      <View style={[g.bellClapper, { backgroundColor: c }]} />
+    </View>
+  );
+}
+
+function GridGlyph({ c }: { c: string }) {
+  return (
+    <View style={g.grid}>
+      {[0, 1, 2, 3].map((n) => (
+        <View key={n} style={[g.gridCell, { backgroundColor: c }]} />
+      ))}
+    </View>
+  );
+}
+
+const g = StyleSheet.create({
+  frame: {
+    width: 20,
+    height: 16,
+    borderWidth: 1.5,
+    borderRadius: 2,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 2,
+  },
+  frameInner: { width: 10, height: 6, borderRadius: 1 },
+
+  lens: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lensPupil: { width: 5, height: 5, borderRadius: 3 },
+
+  bellWrap: { width: 20, height: 18, alignItems: 'center', justifyContent: 'flex-start' },
+  bellDome: {
+    width: 14,
+    height: 12,
+    borderWidth: 1.5,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
+  },
+  bellBar: { width: 19, height: 1.5, borderRadius: 1 },
+  bellClapper: { width: 4, height: 4, borderRadius: 2, marginTop: 1.5 },
+
+  grid: { width: 17, height: 17, flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
+  gridCell: { width: 7, height: 7, borderRadius: 1 },
+});
 
 const styles = StyleSheet.create({
   bar: {
@@ -84,19 +167,29 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: gallery.line,
     backgroundColor: gallery.bg,
-    paddingTop: space.x3,
-    paddingBottom: space.x2,
+    paddingTop: space.x2,
+    paddingBottom: space.x3,
   },
 
-  item: { flex: 1, alignItems: 'center', gap: space.x2 },
+  item: { flex: 1, alignItems: 'center', gap: 5 },
   tick: { width: 16, height: 2, backgroundColor: 'transparent' },
   tickOn: { backgroundColor: gallery.ink },
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  label: { ...T.micro, color: gallery.inkFaint },
-  labelOn: { color: gallery.ink },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: pigment.vermilion },
 
-  shutterSlot: { width: 76, alignItems: 'center', marginTop: -18 },
+  glyphSlot: { height: 20, alignItems: 'center', justifyContent: 'center' },
+  dot: {
+    position: 'absolute',
+    top: -1,
+    right: -4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: pigment.vermilion,
+  },
+
+  label: { ...T.micro, fontSize: 9, lineHeight: 12, color: gallery.inkFaint },
+  labelOn: { color: gallery.ink },
+
+  shutterSlot: { width: 76, alignItems: 'center', marginTop: -20 },
   shutter: {
     width: 52,
     height: 52,

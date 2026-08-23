@@ -1,0 +1,1 @@
+cd ~/pendant && pbpaste > assets/icon.svg && head -2 assets/icon.svg

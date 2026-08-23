@@ -32,9 +32,15 @@ const ago = (iso: string) => {
 export default function Feed({
   onOpenPost,
   onOpenWall,
+  locked,
+  windowOpen,
+  onShoot,
 }: {
   onOpenPost: (id: string) => void;
   onOpenWall: (handle: string) => void;
+  locked: boolean;
+  windowOpen: boolean;
+  onShoot: () => void;
 }) {
   const [rows, setRows] = useState<FeedRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +54,9 @@ export default function Feed({
       .finally(() => setRefreshing(false));
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (!locked) load();
+  }, [load, locked]);
 
   const stroke = async (r: FeedRow) => {
     setRows((cur) =>
@@ -64,6 +72,28 @@ export default function Feed({
       load();
     }
   };
+
+  if (locked) {
+    return (
+      <View style={styles.center}>
+        <View style={styles.lockPlate} />
+        <Text style={styles.micro}>THE GALLERY OPENS TO THOSE WHO SHOOT</Text>
+        <Text style={styles.microFaint}>
+          {windowOpen
+            ? 'HANG YOUR FIRST PENDANT AND IT STAYS OPEN'
+            : 'THE WINDOW HAS PASSED · YOUR FIRST IS TOMORROW'}
+        </Text>
+        {windowOpen && (
+          <Pressable
+            onPress={onShoot}
+            style={({ pressed }) => [styles.lockCta, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.lockCtaText}>OPEN THE CAMERA</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
 
   if (rows == null && error == null) {
     return (
@@ -227,6 +257,24 @@ const styles = StyleSheet.create({
   strokeMarkOn: { backgroundColor: pigment.vermilion },
   actionText: { ...T.micro, color: gallery.inkFaint },
   actionTextOn: { color: pigment.vermilion },
+
+  lockPlate: {
+    width: 120,
+    height: 80,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: gallery.inkFaint,
+    borderRadius: radius.sm,
+    marginBottom: space.x2,
+  },
+  lockCta: {
+    marginTop: space.x3,
+    backgroundColor: pigment.vermilion,
+    borderRadius: radius.md,
+    paddingHorizontal: space.x6,
+    paddingVertical: space.x4,
+  },
+  lockCtaText: { ...T.micro, color: gallery.bg },
 
   micro: { ...T.micro, color: gallery.inkMuted },
   microFaint: { ...T.micro, color: gallery.inkFaint },

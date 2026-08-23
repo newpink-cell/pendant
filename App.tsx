@@ -212,6 +212,14 @@ function Root() {
         }
         setSpent(true);
         getProfile().then(setProfile);
+        fetchWall()
+          .then((w) =>
+            setCounts({
+              hung: w.pendants.filter((x) => x.status === 'hung').length,
+              burned: w.pendants.filter((x) => x.status === 'burned').length,
+            }),
+          )
+          .catch(() => {});
       } catch (e: any) {
         setVerdict({
           phase: 'error',
@@ -386,6 +394,10 @@ function Root() {
         streak={profile?.streak}
         error={verdict.error}
         onWall={() => setScreen('wall')}
+        onGallery={() => {
+          setTab('feed');
+          setScreen('tabs');
+        }}
         onHome={home}
         onRetry={() => (reveal ? decide(verdict.choice) : burnNow())}
       />
@@ -432,10 +444,18 @@ function Root() {
       setScreen('publicwall');
     };
     return (
-      <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={styles.tabRoot} edges={['top', 'bottom', 'left', 'right']}>
         <StatusBar barStyle="dark-content" />
         <View style={styles.tabBody}>
-          {tab === 'feed' && <Feed onOpenPost={openPostFrom} onOpenWall={openWallFrom} />}
+          {tab === 'feed' && (
+            <Feed
+              onOpenPost={openPostFrom}
+              onOpenWall={openWallFrom}
+              locked={counts.hung + counts.burned === 0}
+              windowOpen={win.state === 'open'}
+              onShoot={() => setScreen('viewfinder')}
+            />
+          )}
           {tab === 'discover' && (
             <Discover onBack={() => setScreen('home')} onOpenWall={openWallFrom} />
           )}
@@ -592,6 +612,7 @@ function Home({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: darkroom.bg },
+  tabRoot: { flex: 1, backgroundColor: '#FAF7F2' },
   tabBody: { flex: 1, backgroundColor: '#FAF7F2' },
   center: { alignItems: 'center', justifyContent: 'center' },
 
