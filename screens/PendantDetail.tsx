@@ -43,11 +43,13 @@ export default function PendantDetail({
   displayName,
   onBack,
   onOpenArtwork,
+  onShare,
 }: {
   id: string;
   displayName: string | null;
   onBack: () => void;
   onOpenArtwork: (artworkId: string) => void;
+  onShare: (p: PendantFull) => void;
 }) {
   const [p, setP] = useState<PendantFull | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +164,15 @@ export default function PendantDetail({
 
         <View style={styles.rule} />
 
+        {!burned && (
+          <Pressable
+            onPress={() => onShare(p)}
+            style={({ pressed }) => [styles.shareBtn, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.shareText}>SHARE THE PAIR</Text>
+          </Pressable>
+        )}
+
         <View style={styles.provenance}>
           <Row k="HUNG" v={burned ? 'Never — burned' : longDate(p.created_at)} />
           {p.window_opens_at != null && (
@@ -255,6 +266,15 @@ const styles = StyleSheet.create({
   why: { ...T.body, color: gallery.inkMuted },
 
   rule: { height: 1, backgroundColor: gallery.line },
+
+  shareBtn: {
+    borderWidth: 1,
+    borderColor: gallery.line,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    paddingVertical: space.x4,
+  },
+  shareText: { ...T.micro, color: gallery.ink },
 
   provenance: { gap: space.x3 },
   provRow: { flexDirection: 'row', gap: space.x3 },

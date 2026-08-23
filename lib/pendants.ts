@@ -159,6 +159,8 @@ export async function fetchWall(): Promise<Wall> {
 
 export type PendantFull = PendantRow & {
   artwork_id: string | null;
+  caption: string | null;
+  audience: 'private' | 'public';
   artwork_date: string | null;
   composition: number | null;
   palette: number | null;
@@ -173,7 +175,7 @@ export async function fetchPendant(id: string): Promise<PendantFull> {
   const { data, error } = await supabase
     .from('pendants')
     .select(
-      'id, status, photo_path, artwork_id, artwork_title, artwork_artist, artwork_date, artwork_url, score, tier, composition, palette, gesture, why_line, seq, created_at, windows(opens_at)',
+      'id, status, photo_path, artwork_id, artwork_title, artwork_artist, artwork_date, artwork_url, score, tier, composition, palette, gesture, why_line, caption, audience, seq, created_at, windows(opens_at)',
     )
     .eq('id', id)
     .single();
