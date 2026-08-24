@@ -18,7 +18,7 @@ import {
 import { Image } from 'expo-image';
 
 import { gallery, pigment, radius, seam, space, tierOf, tiers, type as T } from '../theme';
-import { feed, FeedRow, toggleStroke } from '../lib/social';
+import { feed, FeedRow, toggleFollow, toggleStroke } from '../lib/social';
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -59,6 +59,18 @@ export default function Feed({
   useEffect(() => {
     if (!locked) load();
   }, [load, locked]);
+
+  const followRow = async (r: FeedRow) => {
+    const next = !r.following;
+    setRows((cur) =>
+      (cur ?? []).map((x) => (x.user_id === r.user_id ? { ...x, following: next } : x)),
+    );
+    try {
+      await toggleFollow(r.user_id, next);
+    } catch {
+      load();
+    }
+  };
 
   const stroke = async (r: FeedRow) => {
     setRows((cur) =>
@@ -152,6 +164,7 @@ export default function Feed({
           onOpen={() => onOpenPost(item.id)}
           onWall={() => onOpenWall(item.handle)}
           onStroke={() => stroke(item)}
+          onFollow={() => followRow(item)}
         />
       )}
     />
@@ -163,11 +176,13 @@ function Post({
   onOpen,
   onWall,
   onStroke,
+  onFollow,
 }: {
   r: FeedRow;
   onOpen: () => void;
   onWall: () => void;
   onStroke: () => void;
+  onFollow: () => void;
 }) {
   const tier = r.tier ? tiers[tierOf(r.tier)] : null;
   return (
@@ -222,6 +237,13 @@ function Post({
             {r.notes} {r.notes === 1 ? 'NOTE' : 'NOTES'}
           </Text>
         </Pressable>
+        {!r.mine && (
+          <Pressable onPress={onFollow} hitSlop={8} style={styles.followPill}>
+            <Text style={[styles.actionText, r.following && styles.actionTextOn]}>
+              {r.following ? 'FOLLOWING' : 'FOLLOW'}
+            </Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -263,6 +285,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-20deg' }],
   },
   strokeMarkOn: { backgroundColor: pigment.vermilion },
+  followPill: { marginLeft: 'auto' },
   actionText: { ...T.micro, color: gallery.inkFaint },
   actionTextOn: { color: pigment.vermilion },
 

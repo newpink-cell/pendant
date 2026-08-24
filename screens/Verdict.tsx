@@ -29,6 +29,7 @@ export default function Verdict({
   streak,
   error,
   onWall,
+  onShare,
   onGallery,
   onHome,
   onRetry,
@@ -40,6 +41,7 @@ export default function Verdict({
   streak?: number | null;
   error?: string | null;
   onWall: () => void;
+  onShare?: () => void;
   onGallery: () => void;
   onHome: () => void;
   onRetry: () => void;
@@ -77,6 +79,18 @@ export default function Verdict({
               SEE OTHER PENDANTS OF THE DAY
             </Text>
           </Pressable>
+          {onShare && (
+            <Pressable
+              onPress={onShare}
+              style={({ pressed }) => [
+                styles.cta,
+                { backgroundColor: gallery.ink },
+                pressed && { opacity: 0.85 },
+              ]}
+            >
+              <Text style={[styles.ctaText, { color: gallery.bg }]}>SHARE THE PAIR</Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={onWall}
             style={({ pressed }) => [

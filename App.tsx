@@ -138,6 +138,7 @@ function Root() {
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const [openArtwork, setOpenArtwork] = useState<string | null>(null);
   const [sharePendant, setSharePendant] = useState<any>(null);
+  const [shareFrom, setShareFrom] = useState<'detail' | 'verdict'>('detail');
   const [tab, setTab] = useState<Tab>('gallery');
   const [openPost, setOpenPost] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
@@ -347,7 +348,7 @@ function Root() {
         p={sharePendant}
         handle={profile?.handle ?? null}
         displayName={profile?.display_name ?? profile?.handle ?? null}
-        onBack={() => setScreen('detail')}
+        onBack={() => setScreen(shareFrom)}
       />
     );
   }
@@ -441,6 +442,23 @@ function Root() {
         error={verdict.error}
         onWall={() => setScreen('wall')}
         onGallery={home}
+        onShare={() => {
+          if (!reveal || !photoUri) return;
+          setSharePendant({
+            seq: verdict.seq ?? 0,
+            status: 'hung',
+            caption: null,
+            artwork_artist: reveal.artist,
+            artwork_title: reveal.title,
+            artwork_date: reveal.date_display,
+            artwork_url: artworkImageUri(reveal),
+            score: reveal.score,
+            tier: reveal.tier,
+            photoUrl: photoUri,
+          });
+          setShareFrom('verdict');
+          setScreen('share');
+        }}
         onHome={home}
         onRetry={() => (reveal ? decide(verdict.choice) : burnNow())}
       />
@@ -459,6 +477,7 @@ function Root() {
         }}
         onShare={(full) => {
           setSharePendant(full);
+          setShareFrom('detail');
           setScreen('share');
         }}
       />
@@ -633,17 +652,11 @@ function Home({
       </View>
 
       <View style={styles.homeFoot}>
-        <Pressable onPress={onWall} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-          <Text style={styles.wallLink}>{handle ? `@${handle} · ` : ''}THE WALL →</Text>
-        </Pressable>
         <Text style={styles.microFaint}>
           {count == null
             ? 'CORPUS OFFLINE'
             : `CORPUS: ${count.toLocaleString()} PUBLIC-DOMAIN WORKS`}
         </Text>
-        <Pressable onPress={onDiscover} hitSlop={10}>
-          <Text style={styles.wallLink}>OTHER WALLS →</Text>
-        </Pressable>
         <Pressable onPress={onSettings} hitSlop={10}>
           <Text style={styles.microFaint}>SETTINGS</Text>
         </Pressable>

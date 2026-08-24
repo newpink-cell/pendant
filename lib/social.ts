@@ -29,6 +29,8 @@ export type FeedRow = {
   notes: number;
   reacted: boolean;
   mine: boolean;
+  user_id: string;
+  following: boolean;
   photoUrl?: string;
 };
 
