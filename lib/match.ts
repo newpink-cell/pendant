@@ -48,7 +48,8 @@ export async function embedPhoto(uri: string): Promise<Vectors> {
 export async function findPendant(uri: string): Promise<Reveal> {
   const v = await embedPhoto(uri);
 
-  const { data, error } = await supabase.rpc('pendant_match', {
+  console.log('VEC', v.clip && v.clip.length, v.palette && v.palette.length, v.gesture && v.gesture.length);
+  const { data, error } = await supabase.rpc('pm2', {
     // pgvector accepts its literal string form over PostgREST
     q_clip: JSON.stringify(v.clip),
     q_palette: v.palette,
