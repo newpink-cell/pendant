@@ -58,8 +58,9 @@ import Splash from './screens/Splash';
 import Shell from './screens/Shell';
 import Enter from './screens/Enter';
 import { activity as fetchActivity } from './lib/social';
+import Contact from './screens/Contact';
 
-type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share' | 'tabs' | 'post' | 'activity';
+type Screen = 'home' | 'viewfinder' | 'confirm' | 'analysing' | 'reveal' | 'caption' | 'verdict' | 'wall' | 'detail' | 'settings' | 'discover' | 'publicwall' | 'artwork' | 'share' | 'tabs' | 'post' | 'activity' | 'contact';
 
 function useWindow(authed: boolean) {
   const [win, setWin] = useState<WindowRow | null>(null);
@@ -203,6 +204,7 @@ function Root() {
         screen === 'activity' ||
         screen === 'wall' ||
         screen === 'viewfinder' ||
+        screen === 'contact' ||
         screen === 'confirm'
       ) {
         home();
@@ -373,6 +375,15 @@ function Root() {
     );
   }
 
+  if (screen === 'contact') {
+    return (
+      <Contact
+        onCancel={() => setScreen('home')}
+        onPick={(uri, r) => { setPhotoUri(uri); setReveal(r); setScreen('reveal'); }}
+      />
+    );
+  }
+
   if (screen === 'viewfinder') {
     return (
       <Viewfinder
@@ -516,6 +527,7 @@ function Root() {
           count={count}
           spent={spent}
           handle={profile?.handle ?? null}
+          onContact={() => setScreen('contact')}
           onShoot={() => setScreen('viewfinder')}
           onWall={() => setScreen('wall')}
           onSettings={() => setScreen('settings')}
@@ -556,6 +568,7 @@ function Home({
   spent,
   handle,
   onShoot,
+  onContact,
   onWall,
   onSettings,
   onDiscover,
@@ -567,6 +580,7 @@ function Home({
   spent: boolean;
   handle: string | null;
   onShoot: () => void;
+  onContact: () => void;
   onWall: () => void;
   onSettings: () => void;
   onDiscover: () => void;
@@ -649,6 +663,11 @@ function Home({
         <Text style={styles.microFaint}>
           {spent ? 'NO RETAKES' : live ? 'TAP TO EXPOSE' : 'THE SHUTTER WAITS'}
         </Text>
+        {live && (
+          <Pressable onPress={onContact} hitSlop={10}>
+            <Text style={styles.contactLink}>OR PICK FROM THE GALLERY · PRACTICE</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.homeFoot}>
@@ -691,6 +710,7 @@ const styles = StyleSheet.create({
   micro: { ...T.micro, color: darkroom.inkMuted },
   microMuted: { ...T.micro, color: darkroom.inkMuted },
   microFaint: { ...T.micro, color: darkroom.inkFaint },
+  contactLink: { ...T.micro, color: pigment.vermilion, textDecorationLine: 'underline', marginTop: 4 },
   wallLink: { ...T.micro, color: darkroom.inkMuted, textDecorationLine: 'underline' },
 
   shutter: {
