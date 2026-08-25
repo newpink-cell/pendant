@@ -7,6 +7,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 export type WindowRow = {
   id: string;
@@ -44,9 +45,12 @@ export async function uploadExposure(windowId: string, photoUri: string): Promis
   const userId = await uid();
   const path = `${userId}/${windowId}.jpg`;
 
-  const base64 = await FileSystem.readAsStringAsync(photoUri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
+  const small = await ImageManipulator.manipulateAsync(
+    photoUri,
+    [{ resize: { width: 1600 } }],
+    { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+  );
+  const base64 = small.base64!;
 
   const { error } = await supabase.storage
     .from('exposures')
@@ -152,7 +156,7 @@ export async function fetchWall(): Promise<Wall> {
   if (paths.length) {
     const { data: signed } = await supabase.storage
       .from('exposures')
-      .createSignedUrls(paths, 3600);
+      .createSignedUrls(paths, 604800);
     for (const s of signed ?? []) {
       if (s.signedUrl && s.path) photoUrls[s.path] = s.signedUrl;
     }
@@ -193,7 +197,7 @@ export async function fetchPendant(id: string): Promise<PendantFull> {
   if (row.photo_path) {
     const { data: signed } = await supabase.storage
       .from('exposures')
-      .createSignedUrl(row.photo_path, 3600);
+      .createSignedUrl(row.photo_path, 604800);
     out.photoUrl = signed?.signedUrl;
   }
   return out;
@@ -233,7 +237,7 @@ export async function fetchPublicWall(handle: string): Promise<PublicWall | null
   const paths = pendants.map((x) => x.photo_path).filter(Boolean) as string[];
   const photoUrls: Record<string, string> = {};
   if (paths.length) {
-    const { data: signed } = await supabase.storage.from('exposures').createSignedUrls(paths, 3600);
+    const { data: signed } = await supabase.storage.from('exposures').createSignedUrls(paths, 604800);
     for (const x of signed ?? []) if (x.signedUrl && x.path) photoUrls[x.path] = x.signedUrl;
   }
 
@@ -270,7 +274,7 @@ export async function recentPublic(lim = 24): Promise<RecentRow[]> {
 
   const paths = rows.map((r) => r.photo_path).filter(Boolean) as string[];
   if (paths.length) {
-    const { data: signed } = await supabase.storage.from('exposures').createSignedUrls(paths, 3600);
+    const { data: signed } = await supabase.storage.from('exposures').createSignedUrls(paths, 604800);
     const map: Record<string, string> = {};
     for (const x of signed ?? []) if (x.signedUrl && x.path) map[x.path] = x.signedUrl;
     for (const r of rows) if (r.photo_path) r.photoUrl = map[r.photo_path];

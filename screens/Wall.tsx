@@ -127,7 +127,7 @@ function HungTile({ p, photoUrl, onPress }: { p: PendantRow; photoUrl?: string; 
   return (
     <Pressable style={styles.tile} onPress={onPress}>
       <View style={styles.diptych}>
-        <Image source={photoUrl} style={styles.half} contentFit="cover" transition={150} />
+        <Image source={photoUrl} style={styles.half} contentFit="cover" transition={150} cachePolicy="memory-disk" />
         <View style={{ width: seam, backgroundColor: gallery.bg }} />
         <Image
           source={p.artwork_url ?? undefined}

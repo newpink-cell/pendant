@@ -37,7 +37,8 @@ export type FeedRow = {
 async function signPhotos<T extends { photo_path: string | null; photoUrl?: string }>(rows: T[]) {
   const paths = rows.map((r) => r.photo_path).filter(Boolean) as string[];
   if (!paths.length) return rows;
-  const { data } = await supabase.storage.from('exposures').createSignedUrls(paths, 3600);
+  const { data, error } = await supabase.storage.from('exposures').createSignedUrls(paths, 604800);
+  console.log('SIGN', paths.length, 'err', error?.message, 'got', data?.length, data?.[0]?.signedUrl?.slice(0,90));
   const map: Record<string, string> = {};
   for (const x of data ?? []) if (x.signedUrl && x.path) map[x.path] = x.signedUrl;
   for (const r of rows) if (r.photo_path) r.photoUrl = map[r.photo_path];
