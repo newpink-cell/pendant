@@ -133,6 +133,7 @@ function Root() {
   const [count, setCount] = useState<number | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [spent, setSpent] = useState(false);
+  const [backTo, setBackTo] = useState<Screen>('tabs');
   const [openId, setOpenId] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   const [splashDone, setSplashDone] = useState(false);
@@ -198,8 +199,6 @@ function Root() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (screen === 'home') return false;
       if (
-        screen === 'post' ||
-        screen === 'publicwall' ||
         screen === 'settings' ||
         screen === 'activity' ||
         screen === 'wall' ||
@@ -210,8 +209,8 @@ function Root() {
         home();
         return true;
       }
-      if (screen === 'detail') {
-        setScreen('wall');
+      if (screen === 'post' || screen === 'detail' || screen === 'publicwall') {
+        setScreen(backTo);
         return true;
       }
       if (screen === 'artwork' || screen === 'share') {
@@ -335,7 +334,7 @@ function Root() {
     return (
       <PostDetail
         id={openPost}
-        onBack={home}
+        onBack={() => setScreen(backTo)}
         onOpenWall={(h) => {
           setOpenHandle(h);
           setScreen('publicwall');
@@ -360,7 +359,7 @@ function Root() {
   }
 
   if (screen === 'publicwall' && openHandle) {
-    return <PublicWall handle={openHandle} onBack={home} />;
+    return <PublicWall handle={openHandle} onBack={() => setScreen(backTo)} />;
   }
 
   if (screen === 'settings') {
@@ -481,7 +480,7 @@ function Root() {
       <PendantDetail
         id={openId}
         displayName={profile?.display_name ?? profile?.handle ?? null}
-        onBack={() => setScreen('wall')}
+        onBack={() => setScreen(backTo)}
         onOpenArtwork={(aid) => {
           setOpenArtwork(aid);
           setScreen('artwork');
@@ -501,6 +500,7 @@ function Root() {
         onBack={home}
         onOpen={(id) => {
           setOpenId(id);
+          setBackTo('wall');
           setScreen('detail');
         }}
       />
@@ -509,10 +509,12 @@ function Root() {
 
   const openPostFrom = (id: string) => {
     setOpenPost(id);
+    setBackTo('tabs');
     setScreen('post');
   };
   const openWallFrom = (h: string) => {
     setOpenHandle(h);
+    setBackTo('tabs');
     setScreen('publicwall');
   };
 
@@ -554,6 +556,7 @@ function Root() {
           onBack={() => {}}
           onOpen={(id) => {
             setOpenId(id);
+            setBackTo('tabs');
             setScreen('detail');
           }}
         />
