@@ -7,6 +7,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { supabase } from './supabase';
 import { ART_IMAGE_BASE, EMBEDDER_TOKEN, EMBEDDER_URL } from './config';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 export type Reveal = {
   id: string;
@@ -32,7 +33,8 @@ type Vectors = { clip: number[]; palette: number[]; gesture: number[] };
 export async function embedPhoto(uri: string): Promise<Vectors> {
   // Native binary upload. Neither FormData nor a fetch blob body survives the
   // trip on Android — uploadAsync streams the file itself.
-  const res = await FileSystem.uploadAsync(EMBEDDER_URL, uri, {
+  const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 800 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG });
+  const res = await FileSystem.uploadAsync(EMBEDDER_URL, small.uri, {
     httpMethod: 'POST',
     uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     headers: { 'Content-Type': 'application/octet-stream', 'X-Pendant-Token': EMBEDDER_TOKEN },
