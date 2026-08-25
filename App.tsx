@@ -31,7 +31,7 @@ import { useFonts, InstrumentSerif_400Regular } from '@expo-google-fonts/instrum
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { IBMPlexMono_400Regular, IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono';
 
-import { darkroom, pigment, space, type as T } from './theme';
+import { darkroom, pigment, space, type as T, fonts } from './theme';
 import { artworkImageUri, corpusCount, Reveal } from './lib/match';
 import { currentSession, getProfile, onAuthChange, Profile } from './lib/auth';
 import { alreadyShot, burn, currentWindow, fetchWall, hang, uploadExposure, WindowRow } from './lib/pendants';
@@ -628,6 +628,10 @@ function Home({
       ? 'CLOSES IN'
       : 'OPENS IN';
 
+  const dateLine = new Date()
+    .toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+    .toUpperCase();
+
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="light-content" />
@@ -637,16 +641,18 @@ function Home({
           <View style={styles.bellBar} />
           {unread && <View style={styles.bellDot} />}
         </Pressable>
-        <Text style={styles.wordmark}>PENDANT</Text>
-        <Text style={styles.microMuted}>ONE EXPOSURE A DAY</Text>
+        <Text style={styles.dateLine}>{dateLine}</Text>
       </View>
 
       <View style={styles.homeMid}>
-        <Text style={[styles.micro, { color: live ? pigment.vermilion : darkroom.inkFaint }]}>
-          {status}
+        <Text style={styles.headline}>{status === 'THE WINDOW IS OPEN' ? 'The window\nis open.' : status === 'TODAY IS SPENT' ? 'Today is\nspent.' : 'The shutter\nwaits.'}</Text>
+        <Text style={styles.headlineSub}>
+          {live ? 'What does today look like?' : 'The light will come back.'}
         </Text>
-        <Text style={styles.countdown}>{spent ? '——:——:——' : win.label}</Text>
-        <Text style={styles.microFaint}>{win.state === 'offline' && !spent ? '' : under}</Text>
+        <View style={styles.countBlock}>
+          <Text style={styles.dataL}>{spent ? '——:——:——' : win.label}</Text>
+          <Text style={styles.dataLabel}>{win.state === 'offline' && !spent ? '' : under}</Text>
+        </View>
       </View>
 
       <View style={styles.homeShutter}>
@@ -661,7 +667,7 @@ function Home({
           </Animated.View>
         )}
         <Text style={styles.microFaint}>
-          {spent ? 'NO RETAKES' : live ? 'TAP TO EXPOSE' : 'THE SHUTTER WAITS'}
+          {spent ? 'NO RETAKES' : live ? 'OPEN THE CAMERA' : 'THE SHUTTER WAITS'}
         </Text>
         {live && (
           <Pressable onPress={onContact} hitSlop={10}>
@@ -693,7 +699,15 @@ const styles = StyleSheet.create({
   homeTop: { alignItems: 'center', paddingTop: space.x9, gap: space.x2 },
   homeMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.x3 },
   homeShutter: { alignItems: 'center', gap: space.x5, paddingBottom: space.x8 },
-  homeFoot: { alignItems: 'center', paddingBottom: space.x6, gap: space.x2 },
+  homeFoot: { paddingBottom: space.x6, paddingHorizontal: space.x5, gap: space.x4 },
+  footRule: { height: 1, backgroundColor: darkroom.hairline },
+  footRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dateLine: { ...T.micro, fontSize: 11, lineHeight: 14, letterSpacing: 1, color: darkroom.inkFaint, textAlign: 'center' },
+  headline: { fontFamily: fonts.serif, fontSize: 48, lineHeight: 50, letterSpacing: -1.6, color: darkroom.ink, textAlign: 'center' },
+  headlineSub: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: darkroom.inkMuted, textAlign: 'center', marginTop: space.x3 },
+  countBlock: { alignItems: 'center', marginTop: space.x7, gap: space.x1 },
+  dataL: { fontFamily: fonts.monoMed, fontSize: 20, lineHeight: 24, letterSpacing: 0.4, color: darkroom.ink },
+  dataLabel: { fontFamily: fonts.monoMed, fontSize: 10, lineHeight: 12, letterSpacing: 1.4, color: darkroom.inkFaint },
 
   wordmark: { ...T.wordmark, color: darkroom.ink },
   bell: { position: 'absolute', right: 24, top: 4, alignItems: 'center' },

@@ -68,16 +68,14 @@ export default function Verdict({
         </View>
         <View style={styles.foot}>
           <Pressable
-            onPress={onGallery}
+            onPress={onWall}
             style={({ pressed }) => [
               styles.cta,
               { backgroundColor: pigment.vermilion },
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Text style={[styles.ctaText, { color: gallery.bg }]}>
-              SEE OTHER PENDANTS OF THE DAY
-            </Text>
+            <Text style={[styles.ctaText, { color: gallery.bg }]}>SEE YOUR WALL</Text>
           </Pressable>
           {onShare && (
             <Pressable
@@ -92,7 +90,7 @@ export default function Verdict({
             </Pressable>
           )}
           <Pressable
-            onPress={onWall}
+            onPress={onGallery}
             style={({ pressed }) => [
               styles.cta,
               styles.ctaGhost,
@@ -100,7 +98,7 @@ export default function Verdict({
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Text style={[styles.ctaText, { color: gallery.ink }]}>SEE YOUR WALL</Text>
+            <Text style={[styles.ctaText, { color: gallery.inkMuted }]}>SEE OTHER PENDANTS</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -123,18 +121,6 @@ export default function Verdict({
         </View>
         <View style={styles.foot}>
           <Pressable
-            onPress={onGallery}
-            style={({ pressed }) => [
-              styles.cta,
-              { backgroundColor: pigment.vermilion },
-              pressed && { opacity: 0.85 },
-            ]}
-          >
-            <Text style={[styles.ctaText, { color: darkroom.ink }]}>
-              SEE OTHER PENDANTS OF THE DAY
-            </Text>
-          </Pressable>
-          <Pressable
             onPress={onHome}
             style={({ pressed }) => [
               styles.cta,
@@ -144,6 +130,17 @@ export default function Verdict({
             ]}
           >
             <Text style={[styles.ctaText, { color: darkroom.ink }]}>RETURN TO THE DARKROOM</Text>
+          </Pressable>
+          <Pressable
+            onPress={onGallery}
+            style={({ pressed }) => [
+              styles.cta,
+              styles.ctaGhost,
+              { borderColor: darkroom.line },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text style={[styles.ctaText, { color: darkroom.inkMuted }]}>SEE OTHER PENDANTS</Text>
           </Pressable>
         </View>
       </SafeAreaView>
