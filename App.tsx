@@ -447,11 +447,14 @@ function Root() {
         phase={verdict.phase}
         choice={verdict.choice}
         tierName={reveal?.tier}
+        score={reveal?.score}
+        photoUri={photoUri}
+        artworkUri={reveal ? artworkImageUri(reveal) : null}
         seq={verdict.seq}
         streak={profile?.streak}
         error={verdict.error}
         onWall={() => setScreen('wall')}
-        onGallery={home}
+        onGallery={() => { setTab('gallery'); setScreen('tabs'); }}
         onShare={() => {
           if (!reveal || !photoUri) return;
           setSharePendant({

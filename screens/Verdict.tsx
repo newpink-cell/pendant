@@ -14,8 +14,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 
-import { darkroom, gallery, pigment, radius, space, tierOf, tiers, type as T } from '../theme';
+import { darkroom, fonts, gallery, pigment, plaster, radius, space, tierOf, tiers, type as T } from '../theme';
 
 export type VerdictPhase = 'saving' | 'hung' | 'burned' | 'error';
 
@@ -25,6 +26,9 @@ export default function Verdict({
   phase,
   choice,
   tierName,
+  score,
+  photoUri,
+  artworkUri,
   seq,
   streak,
   error,
@@ -37,6 +41,9 @@ export default function Verdict({
   phase: VerdictPhase;
   choice: 'hung' | 'burned';
   tierName?: string | null;
+  score?: number | null;
+  photoUri?: string | null;
+  artworkUri?: string | null;
   seq?: number | null;
   streak?: number | null;
   error?: string | null;
@@ -52,19 +59,30 @@ export default function Verdict({
       <SafeAreaView style={[styles.root, { backgroundColor: gallery.bg }]}>
         <StatusBar barStyle="dark-content" />
         <View style={styles.body}>
-          {tier && (
-            <View style={[styles.chip, { backgroundColor: tier.color }]}>
-              <Text style={[styles.chipText, { color: tier.onColor }]}>{tier.label}</Text>
+          {!!photoUri && !!artworkUri && (
+            <View style={styles.pair}>
+              <Image source={{ uri: photoUri }} style={styles.pairHalf} contentFit="cover" transition={220} cachePolicy="memory-disk" />
+              <View style={styles.pairSeam} />
+              <Image source={{ uri: artworkUri }} style={styles.pairHalf} contentFit="cover" transition={220} cachePolicy="memory-disk" />
             </View>
           )}
-          <Text style={[styles.display, { color: gallery.ink }]}>
-            No. {pad(seq ?? 0, 3)} hangs.
-          </Text>
-          {streak != null && streak > 0 && (
-            <Text style={[styles.mono, { color: gallery.inkMuted }]}>
-              DAY {pad(streak, 2)} · THE STREAK HOLDS
-            </Text>
+          {tier && (
+            <View style={[styles.chip, { backgroundColor: tier.color }]}>
+              <Text style={[styles.chipText, { color: tier.onColor }]}>
+                {tier.label}{score != null ? ` · ${score}` : ''}
+              </Text>
+            </View>
           )}
+          <Text style={[styles.big, { color: gallery.ink }]}>Hung.</Text>
+          <Text style={[styles.acc, { color: plaster.p600 }]}>
+            PENDANT No. {pad(seq ?? 0, 3)}
+            {streak != null && streak > 0 ? ` — DAY ${streak}` : ''}
+          </Text>
+          <Text style={[styles.prose, { color: plaster.p600 }]}>
+            {seq && seq > 1
+              ? `It joins the wall beside ${seq - 1} other${seq - 1 === 1 ? '' : 's'}. The streak holds.`
+              : 'It claims the wall. The streak begins.'}
+          </Text>
         </View>
         <View style={styles.foot}>
           <Pressable
@@ -111,13 +129,11 @@ export default function Verdict({
         <StatusBar barStyle="light-content" />
         <View style={styles.body}>
           <View style={styles.ember} />
-          <Text style={[styles.display, { color: darkroom.ink }]}>Burned.</Text>
-          <Text style={[styles.micro, { color: darkroom.inkMuted }]}>THE WALL KEEPS THE GAP</Text>
-          {streak != null && streak > 0 && (
-            <Text style={[styles.mono, { color: darkroom.inkMuted }]}>
-              DAY {pad(streak, 2)} · THE STREAK HOLDS
-            </Text>
-          )}
+          <Text style={[styles.big, { color: darkroom.ink }]}>Burned.</Text>
+          <Text style={[styles.acc, { color: plaster.p400 }]}>THE WALL KEEPS THE GAP</Text>
+          <Text style={[styles.prose, { color: plaster.p400 }]}>
+            Today's exposure is ash. Tomorrow's window is untouched, and the streak survives the fire.
+          </Text>
         </View>
         <View style={styles.foot}>
           <Pressable
@@ -200,16 +216,26 @@ const styles = StyleSheet.create({
   foot: { alignItems: 'center', gap: space.x5, paddingBottom: space.x8, paddingHorizontal: space.x6 },
 
   display: { ...T.display },
+  big: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 46, textAlign: 'center' },
+  acc: { fontFamily: fonts.monoMed, fontSize: 12, lineHeight: 16, letterSpacing: 1, textAlign: 'center' },
+  prose: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   micro: { ...T.micro, textAlign: 'center' },
   mono: { ...T.mono },
+
+  pair: {
+    flexDirection: 'row', width: 240, height: 160,
+    backgroundColor: plaster.p300, overflow: 'hidden',
+  },
+  pairHalf: { flex: 1, height: '100%', backgroundColor: plaster.p300 },
+  pairSeam: { width: 2, backgroundColor: gallery.bg },
 
   chip: { paddingHorizontal: space.x3, paddingVertical: space.x2, borderRadius: radius.lg },
   chipText: { ...T.micro },
 
   ember: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     borderWidth: 2,
     borderColor: pigment.vermilion,
     opacity: 0.7,
