@@ -6,7 +6,7 @@
  * is home, not a tab.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Dimensions,
   NativeScrollEvent,
@@ -29,6 +29,8 @@ export default function Shell({
   live,
   unread,
   onShoot,
+  index,
+  onIndex,
   renderHome,
   renderGallery,
   renderYou,
@@ -36,12 +38,14 @@ export default function Shell({
   live: boolean;
   unread: boolean;
   onShoot: () => void;
+  index: number;
+  onIndex: (i: number) => void;
   renderHome: () => React.ReactNode;
   renderGallery: () => React.ReactNode;
   renderYou: () => React.ReactNode;
 }) {
   const W = Dimensions.get('window').width;
-  const [index, setIndex] = useState(HOME_INDEX);
+  const setIndex = onIndex;
   const sv = useRef<ScrollView>(null);
 
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -53,6 +57,10 @@ export default function Shell({
     sv.current?.scrollTo({ x: i * W, animated: true });
     setIndex(i);
   };
+
+  useEffect(() => {
+    sv.current?.scrollTo({ x: index * W, animated: false });
+  }, [index, W]);
 
   const onDark = index === HOME_INDEX;
 

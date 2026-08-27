@@ -24,7 +24,7 @@ import { fetchWall, PendantRow, Wall as WallData } from '../lib/pendants';
 
 const pad3 = (n: number) => String(n).padStart(3, '0');
 
-export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
+export default function Wall({ onBack, onOpen, onSettings }: { onBack: () => void; onOpen: (id: string) => void; onSettings?: () => void }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [wall, setWall] = useState<WallData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +64,12 @@ export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (
               {sinceLabel ? ` · CURATOR SINCE ${sinceLabel}` : ''}
             </Text>
           </View>
+          {!!onSettings && (
+            <Pressable onPress={onSettings} hitSlop={10} style={styles.gear}>
+              <View style={styles.gearRing} />
+              <View style={styles.gearCore} />
+            </Pressable>
+          )}
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
               {(profile?.display_name || profile?.handle || '?').trim().charAt(0).toUpperCase()}
@@ -135,11 +141,6 @@ export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (
         />
       )}
 
-      <View style={styles.wallFoot}>
-        <Pressable onPress={onBack} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-          <Text style={[styles.micro, styles.underline]}>BACK TO THE DARKROOM</Text>
-        </Pressable>
-      </View>
     </SafeAreaView>
   );
 }
@@ -209,6 +210,9 @@ const styles = StyleSheet.create({
   headerCol: { flex: 1, gap: 2 },
   title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 36, color: gallery.ink },
   curator: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1, color: plaster.p400 },
+  gear: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  gearRing: { position: 'absolute', width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: plaster.p500 },
+  gearCore: { width: 6, height: 6, borderRadius: 3, backgroundColor: plaster.p500 },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: plaster.p200, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.sansSemi, fontSize: 18, color: plaster.p600 },
 

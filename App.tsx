@@ -141,7 +141,7 @@ function Root() {
   const [openArtwork, setOpenArtwork] = useState<string | null>(null);
   const [sharePendant, setSharePendant] = useState<any>(null);
   const [shareFrom, setShareFrom] = useState<'detail' | 'verdict'>('detail');
-  const [tab, setTab] = useState<Tab>('gallery');
+  const [tabIndex, setTabIndex] = useState(1);
   const [openPost, setOpenPost] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
   const [counts, setCounts] = useState({ hung: 0, burned: 0 });
@@ -454,7 +454,7 @@ function Root() {
         streak={profile?.streak}
         error={verdict.error}
         onWall={() => setScreen('wall')}
-        onGallery={() => { setTab('gallery'); setScreen('tabs'); }}
+        onGallery={() => { setTabIndex(0); setScreen('tabs'); }}
         onShare={() => {
           if (!reveal || !photoUri) return;
           setSharePendant({
@@ -523,6 +523,8 @@ function Root() {
 
   return (
     <Shell
+      index={tabIndex}
+      onIndex={setTabIndex}
       live={win.state === 'open' && !spent}
       unread={unread}
       onShoot={() => (win.state === 'open' && !spent ? setScreen('viewfinder') : undefined)}
@@ -556,6 +558,7 @@ function Root() {
       )}
       renderYou={() => (
         <Wall
+          onSettings={() => setScreen('settings')}
           onBack={() => {}}
           onOpen={(id) => {
             setOpenId(id);
@@ -688,9 +691,6 @@ function Home({
             ? 'CORPUS OFFLINE'
             : `CORPUS: ${count.toLocaleString()} PUBLIC-DOMAIN WORKS`}
         </Text>
-        <Pressable onPress={onSettings} hitSlop={10}>
-          <Text style={styles.microFaint}>SETTINGS</Text>
-        </Pressable>
       </View>
     </SafeAreaView>
   );

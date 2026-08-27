@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import { fonts, gallery, pigment, plaster, radius, seam, space, tierOf, tiers, type as T } from '../theme';
-import { recentPublic, RecentRow } from '../lib/pendants';
+import { feed, FeedRow, toggleFollow } from '../lib/social';
 
 export default function Discover({
   onOpenWall,
@@ -30,17 +30,27 @@ export default function Discover({
   onBack?: () => void;
 }) {
   const [q, setQ] = useState('');
-  const [rows, setRows] = useState<RecentRow[] | null>(null);
+  const [rows, setRows] = useState<FeedRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(null);
-    recentPublic()
+    feed(24, 'all')
       .then(setRows)
       .catch((e) => setError(e?.message ?? 'NOTHING ANSWERS'));
   }, []);
 
   useEffect(load, [load]);
+
+  const followRow = async (r: FeedRow) => {
+    const next = !r.following;
+    setRows((cur) => (cur ?? []).map((x) => (x.user_id === r.user_id ? { ...x, following: next } : x)));
+    try {
+      await toggleFollow(r.user_id, next);
+    } catch {
+      load();
+    }
+  };
 
   const search = () => {
     const h = q.trim().toLowerCase().replace(/^@/, '');
@@ -104,14 +114,14 @@ export default function Discover({
           data={rows}
           keyExtractor={(r) => r.id}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => <Card r={item} onPress={() => onOpenWall(item.handle)} />}
+          renderItem={({ item }) => <Card r={item} onPress={() => onOpenWall(item.handle)} onFollow={() => followRow(item)} />}
         />
       )}
     </SafeAreaView>
   );
 }
 
-function Card({ r, onPress }: { r: RecentRow; onPress: () => void }) {
+function Card({ r, onPress, onFollow }: { r: FeedRow; onPress: () => void; onFollow: () => void }) {
   const tier = r.tier ? tiers[tierOf(r.tier)] : null;
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -148,6 +158,13 @@ function Card({ r, onPress }: { r: RecentRow; onPress: () => void }) {
       </Text>
       {!!r.caption && (
         <Text style={styles.caption} numberOfLines={2}>“{r.caption}”</Text>
+      )}
+      {!r.mine && (
+        <Pressable onPress={onFollow} hitSlop={8} style={styles.followRow}>
+          <Text style={[styles.followText, r.following && styles.followOn]}>
+            {r.following ? 'FOLLOWING' : 'FOLLOW'}
+          </Text>
+        </Pressable>
       )}
     </Pressable>
   );
@@ -212,6 +229,10 @@ const styles = StyleSheet.create({
   },
   seam: { width: seam, backgroundColor: plaster.p900 },
   half: { flex: 1, backgroundColor: gallery.raised },
+
+  followRow: { alignSelf: 'flex-start', marginTop: space.x1 },
+  followText: { fontFamily: fonts.monoMed, fontSize: 10, lineHeight: 12, letterSpacing: 1.4, color: plaster.p400 },
+  followOn: { color: pigment.vermilion },
 
   caption: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: gallery.ink },
 
