@@ -34,6 +34,7 @@ import { IBMPlexMono_400Regular, IBMPlexMono_500Medium } from '@expo-google-font
 import { darkroom, pigment, space, type as T, fonts } from './theme';
 import { artworkImageUri, corpusCount, Reveal } from './lib/match';
 import { currentSession, getProfile, onAuthChange, Profile } from './lib/auth';
+import { registerPush } from './lib/notify';
 import { alreadyShot, burn, currentWindow, fetchWall, hang, uploadExposure, WindowRow } from './lib/pendants';
 import Claim from './screens/Claim';
 import Viewfinder from './screens/Viewfinder';
@@ -187,6 +188,11 @@ function Root() {
       .then(setSpent)
       .catch(() => {});
   }, [authed, win.id]);
+
+  useEffect(() => {
+    if (!session) return;
+    registerPush().catch(() => {});
+  }, [session]);
 
   const home = useCallback(() => {
     setScreen('home');
