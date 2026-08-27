@@ -7,6 +7,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Animated,
+  Easing,
   ActivityIndicator,
   FlatList,
   Pressable,
@@ -114,7 +116,11 @@ export default function Discover({
           data={rows}
           keyExtractor={(r) => r.id}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => <Card r={item} onPress={() => onOpenWall(item.handle)} onFollow={() => followRow(item)} />}
+          renderItem={({ item, index }) => (
+            <Rise i={index}>
+              <Card r={item} onPress={() => onOpenWall(item.handle)} onFollow={() => followRow(item)} />
+            </Rise>
+          )}
         />
       )}
     </SafeAreaView>
@@ -167,6 +173,27 @@ function Card({ r, onPress, onFollow }: { r: FeedRow; onPress: () => void; onFol
         </Pressable>
       )}
     </Pressable>
+  );
+}
+
+
+function Rise({ i, children }: { i: number; children: React.ReactNode }) {
+  const v = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(v, {
+      toValue: 1,
+      duration: 380,
+      delay: Math.min(i, 6) * 55,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [v, i]);
+  return (
+    <Animated.View
+      style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

@@ -7,6 +7,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Animated,
+  Easing,
   ActivityIndicator,
   FlatList,
   Pressable,
@@ -158,14 +160,14 @@ export default function Feed({
           tintColor={gallery.inkMuted}
         />
       }
-      renderItem={({ item }) => (
-        <Post
+      renderItem={({ item, index }) => (
+        <Rise i={index}><Post
           r={item}
           onOpen={() => onOpenPost(item.id)}
           onWall={() => onOpenWall(item.handle)}
           onStroke={() => stroke(item)}
           onFollow={() => followRow(item)}
-        />
+        /></Rise>
       )}
     />
   );
@@ -246,6 +248,27 @@ function Post({
         )}
       </View>
     </View>
+  );
+}
+
+
+function Rise({ i, children }: { i: number; children: React.ReactNode }) {
+  const v = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(v, {
+      toValue: 1,
+      duration: 380,
+      delay: Math.min(i, 6) * 55,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [v, i]);
+  return (
+    <Animated.View
+      style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
