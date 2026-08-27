@@ -57,6 +57,7 @@ export async function findPendant(uri: string): Promise<Reveal> {
     q_palette: v.palette,
     q_gesture: v.gesture,
     k: 60,
+    q_figure: (v as any).figure ?? null,
   });
 
   if (error) throw new Error(`match failed — ${error.message}`);
