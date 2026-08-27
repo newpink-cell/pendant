@@ -18,7 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
-import { gallery, darkroom, pigment, radius, seam, space, type as T, tiers, tierOf } from '../theme';
+import { fonts, gallery, darkroom, pigment, plaster, radius, seam, space, type as T, tiers, tierOf } from '../theme';
 import { getProfile, Profile } from '../lib/auth';
 import { fetchWall, PendantRow, Wall as WallData } from '../lib/pendants';
 
@@ -42,6 +42,14 @@ export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (
   useEffect(load, [load]);
 
   const hungCount = wall?.pendants.filter((p) => p.status === 'hung').length ?? 0;
+  const uncanny = wall?.pendants.filter((p) => p.tier === 'UNCANNY').length ?? 0;
+  const topSeq = wall?.pendants.reduce((m, p) => Math.max(m, p.seq), 0) ?? 0;
+  const room = Math.max(1, Math.ceil(topSeq / 30));
+  const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][room] ?? String(room);
+  const since = (profile as (Profile & { created_at?: string }) | null)?.created_at;
+  const sinceLabel = since
+    ? new Date(since).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }).toUpperCase()
+    : null;
 
   return (
     <SafeAreaView style={styles.root}>
@@ -49,20 +57,34 @@ export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (
 
       <View style={styles.header}>
         <View style={styles.headerRow}>
-          <Text style={styles.title}>{profile?.display_name ?? '—'}</Text>
-          {profile != null && profile.streak > 0 && (
-            <View style={styles.dayChip}>
-              <Text style={styles.dayChipText}>DAY {String(profile.streak).padStart(2, '0')}</Text>
-            </View>
-          )}
+          <View style={styles.headerCol}>
+            <Text style={styles.title} numberOfLines={1}>{profile?.display_name ?? '—'}</Text>
+            <Text style={styles.curator}>
+              {profile ? `@${profile.handle}` : ''}
+              {sinceLabel ? ` · CURATOR SINCE ${sinceLabel}` : ''}
+            </Text>
+          </View>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {(profile?.display_name || profile?.handle || '?').trim().charAt(0).toUpperCase()}
+            </Text>
+          </View>
         </View>
-        <Text style={styles.micro}>
-          {profile ? `@${profile.handle} · ` : ''}
-          {hungCount} HUNG
-          {wall && wall.pendants.length !== hungCount
-            ? ` · ${wall.pendants.length - hungCount} BURNED`
-            : ''}
-        </Text>
+
+        <View style={styles.stats}>
+          <Stat n={hungCount} label="PENDANTS" />
+          <Stat n={uncanny} label="UNCANNY" />
+          <Stat n={profile?.streak ?? 0} label="DAY STREAK" />
+        </View>
+
+        {topSeq > 0 && (
+          <View style={styles.roomRow}>
+            <Text style={styles.roomLabel}>
+              ROOM {roman} — DAYS {(room - 1) * 30 + 1}–{room * 30} · HANGING NOW
+            </Text>
+            <View style={styles.roomRule} />
+          </View>
+        )}
       </View>
 
       {wall == null && error == null && (
@@ -122,6 +144,15 @@ export default function Wall({ onBack, onOpen }: { onBack: () => void; onOpen: (
   );
 }
 
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statN}>{n}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
 function HungTile({ p, photoUrl, onPress }: { p: PendantRow; photoUrl?: string; onPress: () => void }) {
   const tier = p.tier ? tiers[tierOf(p.tier)] : null;
   return (
@@ -137,12 +168,12 @@ function HungTile({ p, photoUrl, onPress }: { p: PendantRow; photoUrl?: string; 
         />
       </View>
       <View style={styles.labelRow}>
-        <Text style={styles.labelNo}>No. {pad3(p.seq)}</Text>
         {tier && <View style={[styles.tierDot, { backgroundColor: tier.color }]} />}
+        <Text style={styles.labelNo}>No. {pad3(p.seq)}</Text>
         {p.score != null && <Text style={styles.labelScore}>{p.score}</Text>}
       </View>
       <Text style={styles.labelArtist} numberOfLines={1}>
-        {p.artwork_artist || p.artwork_title || 'UNKNOWN'}
+        {p.artwork_title || p.artwork_artist || 'Untitled'}
       </Text>
     </Pressable>
   );
@@ -175,7 +206,20 @@ const styles = StyleSheet.create({
     borderBottomColor: gallery.line,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
-  title: { ...T.display, color: gallery.ink },
+  headerCol: { flex: 1, gap: 2 },
+  title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 36, color: gallery.ink },
+  curator: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1, color: plaster.p400 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: plaster.p200, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.sansSemi, fontSize: 18, color: plaster.p600 },
+
+  stats: { flexDirection: 'row', marginTop: space.x4 },
+  stat: { flex: 1, gap: 2 },
+  statN: { fontFamily: fonts.monoMed, fontSize: 20, lineHeight: 24, letterSpacing: 0.4, color: gallery.ink },
+  statLabel: { fontFamily: fonts.monoMed, fontSize: 10, lineHeight: 12, letterSpacing: 1.4, color: plaster.p400 },
+
+  roomRow: { marginTop: space.x5, gap: space.x3 },
+  roomLabel: { fontFamily: fonts.monoMed, fontSize: 10, lineHeight: 12, letterSpacing: 1.4, color: plaster.p400 },
+  roomRule: { height: 1, backgroundColor: '#E3DCD1' },
   dayChip: {
     borderWidth: 1,
     borderColor: gallery.ink,
@@ -189,15 +233,19 @@ const styles = StyleSheet.create({
   microFaint: { ...T.micro, color: gallery.inkFaint },
   underline: { textDecorationLine: 'underline', color: gallery.ink },
 
-  grid: { padding: space.x5, gap: space.x5 },
+  grid: { padding: space.x5, gap: space.x4 },
 
-  tile: { flex: 1, gap: space.x2 },
+  tile: {
+    flex: 1, gap: space.x2, padding: 14,
+    backgroundColor: gallery.surface, borderWidth: 1, borderColor: '#E3DCD1', borderRadius: radius.sm,
+  },
   diptych: {
     flexDirection: 'row',
-    aspectRatio: 1.5,
-    borderRadius: radius.sm,
+    aspectRatio: 1.46,
+    borderWidth: 2,
+    borderColor: plaster.p900,
+    backgroundColor: plaster.p900,
     overflow: 'hidden',
-    backgroundColor: gallery.raised,
   },
   half: { flex: 1, backgroundColor: gallery.raised },
 
@@ -212,10 +260,10 @@ const styles = StyleSheet.create({
   },
 
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: space.x2 },
-  labelNo: { ...T.micro, color: gallery.ink },
+  labelNo: { fontFamily: fonts.monoMed, fontSize: 11, lineHeight: 14, letterSpacing: 1, color: gallery.ink },
   tierDot: { width: 6, height: 6, borderRadius: 3 },
-  labelScore: { ...T.micro, color: gallery.inkFaint, marginLeft: 'auto' },
-  labelArtist: { ...T.micro, color: gallery.inkFaint },
+  labelScore: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1, color: plaster.p400, marginLeft: 'auto' },
+  labelArtist: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: plaster.p600 },
   foot: { alignItems: 'center', paddingBottom: space.x6 },
 
   ghost: {
