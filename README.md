@@ -39,8 +39,12 @@ The app reads its Supabase project and embedder endpoint from `lib/config.ts` an
 | `index.ts`, `App.tsx` | Entry point and app shell |
 | `screens/` | One file per screen (Reveal, Verdict, Wall, Gallery, Feed, Discover, Settings...) |
 | `lib/` | Auth, matching, pendants, social, notifications, Supabase client |
-| `*.py` at the root | Corpus ingestion, classification and artwork tooling, not part of the app |
+| `*.py` at the root | One-off edit scripts used while building the app, not part of it. `classify_corpus.py` is the real corpus ingestion and classification tooling |
 | `assets/` | App icons and splash |
+
+## Releases
+
+No public release yet: no store listing, no downloadable build, no tags in this repo. Two builds have gone to closed testers, and that is all that has shipped.
 
 ## License
 
