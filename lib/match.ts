@@ -4,6 +4,7 @@
  */
 
 import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 import { ART_IMAGE_BASE, EMBEDDER_TOKEN, EMBEDDER_URL } from './config';
@@ -31,17 +32,43 @@ type Vectors = { clip: number[]; palette: number[]; gesture: number[] };
 
 /** POST the frame to the Mac and get back the same three axes the corpus was built with. */
 export async function embedPhoto(uri: string): Promise<Vectors> {
-  // Native binary upload. Neither FormData nor a fetch blob body survives the
-  // trip on Android — uploadAsync streams the file itself.
-  const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 800 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG });
-  const res = await FileSystem.uploadAsync(EMBEDDER_URL, small.uri, {
-    httpMethod: 'POST',
-    uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
-    headers: { 'Content-Type': 'application/octet-stream', 'X-Pendant-Token': EMBEDDER_TOKEN },
-  });
+  const small = await ImageManipulator.manipulateAsync(
+    uri,
+    [{ resize: { width: 800 } }],
+    { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG }
+  );
 
-  if (res.status !== 200) throw new Error(`embedder ${res.status}: ${res.body?.slice(0, 120)}`);
-  const v = JSON.parse(res.body) as Vectors;
+  let status = 0;
+  let body = '';
+
+  if (Platform.OS === 'web') {
+    // expo-file-system has no web uploader; post the blob with fetch instead.
+    const blob = await (await fetch(small.uri)).blob();
+    const res = await fetch(EMBEDDER_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Pendant-Token': EMBEDDER_TOKEN,
+      },
+      body: blob,
+    });
+    status = res.status;
+    body = await res.text();
+  } else {
+    const res = await FileSystem.uploadAsync(EMBEDDER_URL, small.uri, {
+      httpMethod: 'POST',
+      uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Pendant-Token': EMBEDDER_TOKEN,
+      },
+    });
+    status = res.status;
+    body = res.body ?? '';
+  }
+
+  if (status !== 200) throw new Error(`embedder ${status}: ${body.slice(0, 120)}`);
+  const v = JSON.parse(body) as Vectors;
   if (!v?.clip || v.clip.length !== 512) throw new Error('embedder returned a bad vector');
   return v;
 }
